@@ -1,1 +1,34 @@
-[]
+[
+  {
+    "slug": "2026-12-12_daily_chandra_makar",
+    "video_url": "https://drive.google.com/uc?export=download&id=1qid7dxBhicFw-e9cqcf_MFsByYUfJ-z8",
+    "cover_url": "https://drive.google.com/uc?export=download&id=1E2Pq8PKU74SM0di_OOzbK5r8vmUmfDAH",
+    "caption_file": "videos/2026-12-12_daily_chandra_makar/content.txt",
+    "publish_at": "2026-12-12T07:30:00+05:30",
+    "status": "pending"
+  },
+  {
+    "slug": "2026-12-12_vrishabh_shani_margi",
+    "video_url": "https://drive.google.com/uc?export=download&id=1cJ811XRt1hyYwRjb6Lsbhf4-Irv5pKXK",
+    "cover_url": "https://drive.google.com/uc?export=download&id=1skyAva7kk3CSyhBNVKPg6QIk9pwuOTGt",
+    "caption_file": "videos/2026-12-12_vrishabh_shani_margi/content.txt",
+    "publish_at": "2026-12-12T09:00:00+05:30",
+    "status": "pending"
+  },
+  {
+    "slug": "2026-12-12_tula_shani_margi",
+    "video_url": "https://drive.google.com/uc?export=download&id=18r1r3_OO3oGq2A1_mxzisjQ3YkTTEpPP",
+    "cover_url": "https://drive.google.com/uc?export=download&id=1uKgQbRxiYeQi1UNwVlvDI_zRw9StBSxJ",
+    "caption_file": "videos/2026-12-12_tula_shani_margi/content.txt",
+    "publish_at": "2026-12-12T13:00:00+05:30",
+    "status": "pending"
+  },
+  {
+    "slug": "2026-12-12_shani_margi_12_rashis",
+    "video_url": "https://drive.google.com/uc?export=download&id=13BEHKnQPhIl5myr1BNiaMzcgPb-CalD_",
+    "cover_url": "https://drive.google.com/uc?export=download&id=1TISYZaG6qbCyY0uDSyG21K6PeGE5fBNc",
+    "caption_file": "videos/2026-12-12_shani_margi_12_rashis/content.txt",
+    "publish_at": "2026-12-12T18:45:00+05:30",
+    "status": "pending"
+  }
+]
