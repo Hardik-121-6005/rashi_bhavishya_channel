@@ -11,4 +11,5 @@ If a date already exists below, new runs for that date skip re-adding.
 | 2 | 09:00 IST | `2026-12-12_vrishabh_shani_margi` | pending |
 | 3 | 13:00 IST | `2026-12-12_tula_shani_margi` | pending |
 | 4 | 18:45 IST | `2026-12-12_shani_margi_12_rashis` | pending |
+| 5 | 20:30 IST | `2026-12-12_guru_vakri_12_rashis` | pending |
 
