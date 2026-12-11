@@ -1,0 +1,61 @@
+{
+ "_about": "Rashi-bhavishya channel voice catalog: ONE voice only, hi_katha_normal (original designed voice, not a clone of any person). Copied from the Kathagyan catalog 2026-12-11.",
+ "defaults": {
+  "en": "hi_katha_normal",
+  "hi": "hi_katha_normal",
+  "speed": 1.0,
+  "style": "normal"
+ },
+ "styles": {
+  "normal": {
+   "name": "Normal narration",
+   "desc": "Clear, even YouTube narration: same pace for every line, short natural pauses. Best for tutorials, explainers, news and reviews."
+  },
+  "expressive": {
+   "name": "Expressive storytelling",
+   "desc": "Each line is spoken in its mood: slower and softer for suspense, faster for action, longer pauses before twists. Best for stories, history, motivation and drama. The script gives every line a mood."
+  },
+  "katha": {
+   "name": "Katha storyteller",
+   "desc": "Indian storyteller flow (like devotional story Reels): every line in its mood, a little slower, near-continuous with short pauses, wide expressive pitch. Sanskrit shlokas are recited slowly (mood \"recite\"). Best for mythology, Gita / Mahabharat / Ramayan stories, folk tales."
+  }
+ },
+ "moods": [
+  "narrate",
+  "warm",
+  "soft",
+  "suspense",
+  "dramatic",
+  "surprise",
+  "humor",
+  "tense",
+  "heroic",
+  "reflect",
+  "cta",
+  "recite"
+ ],
+ "voices": [
+  {
+   "id": "hi_katha_normal",
+   "name": "Katha – Normal (08)",
+   "langs": [
+    "hi"
+   ],
+   "group": "Hindi male",
+   "best_for": "Mahabharat / Ramayan katha, mythology, devotional stories (style katha). The owner's main katha voice (2026-12-04).",
+   "ref_audio": "voice_samples/refs/19_kv3_c.wav",
+   "desc": "Calm middle-aged narrator, clear tone (≈159 Hz, centroid ≈1410 Hz, widest range of round 3). Original designed voice (was sample 08_kv3_c); not a clone of any person. Sounds like the sample with speed ≈0.95, guidance 2.0 and relaxed gaps (script: speed 1.055, guidance 2.0, gap_scale).",
+   "sample": {
+    "hi": "voice_samples/katha/00_normal_08.mp3"
+   },
+   "main_for": [
+    "katha"
+   ],
+   "tuning": {
+    "guidance": 2.0,
+    "gap_scale": 2.5,
+    "_note": "Used when script.json does not set guidance / gap_scale, so app- and chat-made videos sound like the approved sample 08_kv3_c. Pair with speed 1.055 (series default)."
+   }
+  }
+ ]
+}

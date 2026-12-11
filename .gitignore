@@ -1,0 +1,21 @@
+# rebuilt on each machine (see README.md "Setup")
+tools/tts_venv/
+tools/astro_venv/
+tools/models/
+studio/node_modules/
+# render output and caches
+studio/public/*/
+tools/queue/jobs.*
+.DS_Store
+__pycache__/
+
+# work/<date>_<slug>/: keep only the two hand-written files; everything else is rebuilt by yantra_template.py
+work/*/*
+!work/*/brief.json
+!work/*/fact_check.md
+# final videos are large: keep them out of git (the text and the thumbnail stay)
+videos/*/video.mp4
+# the old sample's caches
+reference/*/audio_*/cache/
+# Instagram API credentials
+config/instagram.json

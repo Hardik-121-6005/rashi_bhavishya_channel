@@ -1,0 +1,17 @@
+{
+ "_about": "Channel identity. Kits and covers read the name and handles from here once they are chosen. Until then they stay null and kits must write {CHANNEL} / {HANDLE}. Never Kathagyan.",
+ "name_hi": null,
+ "name_en": null,
+ "youtube_handle": null,
+ "instagram_handle": null,
+ "name_options": ["ग्रह-चाल (@grahchaal), recommended", "राशि-यंत्र", "ग्रंथ-गोचर"],
+ "icon": "brand/icon_A.png (recommended; B and C are alternatives)",
+ "voice_id": "hi_katha_normal",
+ "music": "music/generated/desi_tanpura_yaman.mp3",
+ "theme": "yantra",
+ "ai_line_youtube": "इस वीडियो की आवाज़ और चित्र AI की मदद से बनाए गए हैं (AI narration)।",
+ "ai_line_instagram": "(आवाज़ और चित्र AI की मदद से बनाए गए हैं)",
+ "share_line": "जिसे ये जानना चाहिए, उसे ये वीडियो ज़रूर भेजिए 🙏",
+ "kundli_line": "जन्म-कुंडली देखकर ही पक्का कहा जा सकता है।",
+ "daily_minimum": 5
+}
