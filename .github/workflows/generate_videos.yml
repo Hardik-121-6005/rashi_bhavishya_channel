@@ -2,8 +2,8 @@ name: Generate Videos on GitHub Actions
 
 on:
   schedule:
-    # Runs daily at 06:15 UTC (11:45 AM IST)
-    - cron: "15 6 * * *"
+    # Runs daily at 18:30 UTC (00:00 IST)
+    - cron: "30 18 * * *"
   workflow_dispatch:
     inputs:
       work_dir:
@@ -15,8 +15,57 @@ permissions:
   contents: write
 
 jobs:
-  generate:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      work_dirs: ${{ steps.discover.outputs.work_dirs }}
+      has_work: ${{ steps.discover.outputs.has_work }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Discover pending video batch
+        id: discover
+        run: |
+          python3 - << 'EOF'
+          import json, os
+          from pathlib import Path
+
+          manual = "${{ github.event.inputs.work_dir }}".strip()
+          if manual:
+              batch = [manual]
+          else:
+              sched_path = Path("config/ig_schedule.json")
+              known = {x["slug"] for x in json.loads(sched_path.read_text(encoding="utf-8"))} if sched_path.exists() else set()
+              work_dirs = sorted(Path("work").glob("*_*"))
+              pending = []
+              for wd in work_dirs:
+                  if not (wd / "brief.json").exists() or not (wd / "fact_check.md").exists():
+                      continue
+                  if wd.name in known or (Path("videos") / wd.name / "video.mp4").exists():
+                      continue
+                  pending.append(wd)
+              if pending:
+                  target_date = pending[0].name.split("_")[0]
+                  batch = [str(wd) for wd in pending if wd.name.startswith(target_date + "_")]
+              else:
+                  batch = []
+
+          print("Batch:", batch)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"work_dirs={json.dumps(batch)}\n")
+              fh.write(f"has_work={'true' if batch else 'false'}\n")
+          EOF
+
+  generate:
+    needs: plan
+    if: needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        work_dir: ${{ fromJson(needs.plan.outputs.work_dirs) }}
     env:
       TMPDIR_RENDER: /tmp/render
       RENDER_TMP: /tmp/render
@@ -46,7 +95,7 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y ffmpeg chromium-browser rclone
 
-      - name: Cache Python, Node & HuggingFace models
+      - name: Cache Node & HuggingFace models
         uses: actions/cache@v4
         with:
           path: |
@@ -68,50 +117,78 @@ jobs:
           tools/tts_venv/bin/pip install --no-cache-dir -r /tmp/tts_cpu_reqs.txt
           (cd studio && npm ci)
 
-      - name: Generate pending video(s)
-        run: |
-          if [ -n "${{ github.event.inputs.work_dir }}" ]; then
-            ./make_video.sh "${{ github.event.inputs.work_dir }}" all
-            python3 tools/scripts/update_plan_status.py --work-dir "${{ github.event.inputs.work_dir }}" --status "✅ Generated"
-          else
-            python3 - << 'EOF'
-          import os, subprocess
-          from pathlib import Path
+      - name: Generate video
+        run: ./make_video.sh "${{ matrix.work_dir }}" all
 
-          work_dirs = sorted(Path("work").glob("*_*"))
-          pending = []
-          for wd in work_dirs:
-              if not (wd / "brief.json").exists() or not (wd / "fact_check.md").exists():
-                  continue
-              out_mp4 = Path("videos") / wd.name / "video.mp4"
-              if out_mp4.exists():
-                  continue
-              pending.append(wd)
-
-          if not pending:
-              print("No pending work folders found.")
-              raise SystemExit(0)
-
-          # Process 1 pending video from the earliest pending date per run (avoids 6h CI CPU timeout)
-          target_date = pending[0].name.split("_")[0]
-          batch = [wd for wd in pending if wd.name.startswith(target_date + "_")][:1]
-          print(f"Generating {len(batch)} pending video(s) for {target_date}: {[b.name for b in batch]}")
-          for wd in batch:
-              subprocess.check_call(["./make_video.sh", str(wd), "all"])
-              subprocess.check_call(["python3", "tools/scripts/update_plan_status.py", "--work-dir", str(wd), "--status", "✅ Generated"])
-          EOF
-          fi
-
-      - name: Upload to Google Drive & queue ig_schedule.json (if GDRIVE_RCLONE_CONF secret is set)
+      - name: Upload to Google Drive & emit schedule metadata
         env:
           GDRIVE_RCLONE_CONF: ${{ secrets.GDRIVE_RCLONE_CONF }}
         run: |
-          if [ -z "$GDRIVE_RCLONE_CONF" ]; then
-            echo "GDRIVE_RCLONE_CONF secret not set; skipping automatic Drive upload & IG scheduling."
-            exit 0
-          fi
-          mkdir -p ~/.config/rclone
-          printf "%s\n" "$GDRIVE_RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          mkdir -p /tmp/ci_result
+          python3 - << 'EOF'
+          import json, os, subprocess
+          from pathlib import Path
+
+          wd = Path("${{ matrix.work_dir }}")
+          slug = wd.name
+          vdir = Path("videos") / slug
+          brief = json.loads((wd / "brief.json").read_text(encoding="utf-8"))
+          result = {"slug": slug, "work_dir": str(wd), "generated": (vdir / "video.mp4").exists(), "schedule_entry": None}
+
+          conf = os.environ.get("GDRIVE_RCLONE_CONF", "").strip()
+          if conf and result["generated"] and brief.get("publish_at"):
+              rc = Path.home() / ".config" / "rclone"
+              rc.mkdir(parents=True, exist_ok=True)
+              (rc / "rclone.conf").write_text(conf + "\n", encoding="utf-8")
+              remote_dir = f"hc_drive:Rashi Bhavishya/{slug}"
+              subprocess.check_call(["rclone", "copy", str(vdir), remote_dir])
+              vid_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/video.mp4"], text=True).strip()
+              cov_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/thumbnail.jpg"], text=True).strip()
+              vid_id = vid_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
+              cov_id = cov_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
+              result["schedule_entry"] = {
+                  "slug": slug,
+                  "video_url": f"https://drive.google.com/uc?export=download&id={vid_id}",
+                  "cover_url": f"https://drive.google.com/uc?export=download&id={cov_id}",
+                  "caption_file": f"videos/{slug}/content.txt",
+                  "publish_at": brief["publish_at"],
+                  "status": "pending",
+              }
+
+          Path(f"/tmp/ci_result/{slug}.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+          EOF
+
+      - name: Upload result metadata artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-result-${{ strategy.job-index }}
+          path: /tmp/ci_result/*.json
+
+      - name: Upload generated video artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ strategy.job-index }}
+          path: videos/*/
+          if-no-files-found: ignore
+
+  finalize:
+    needs: [plan, generate]
+    if: always() && needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all parallel job metadata
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ci-result-*
+          path: /tmp/ci_results
+          merge-multiple: true
+
+      - name: Update ig_schedule.json & daily_plan.md
+        run: |
           python3 - << 'EOF'
           import json, subprocess
           from pathlib import Path
@@ -120,54 +197,29 @@ jobs:
           sched = json.loads(sched_path.read_text(encoding="utf-8")) if sched_path.exists() else []
           known = {x["slug"] for x in sched}
 
-          for vdir in sorted(Path("videos").glob("*_*")):
-              slug = vdir.name
-              if slug in known or not (vdir / "video.mp4").exists():
+          for fp in sorted(Path("/tmp/ci_results").glob("*.json")):
+              res = json.loads(fp.read_text(encoding="utf-8"))
+              if not res.get("generated"):
                   continue
-              brief_p = Path("work") / slug / "brief.json"
-              if not brief_p.exists():
-                  continue
-              brief = json.loads(brief_p.read_text(encoding="utf-8"))
-              publish_at = brief.get("publish_at")
-              if not publish_at:
-                  print(f"Skipping {slug}: missing publish_at in brief.json")
-                  continue
+              entry = res.get("schedule_entry")
+              if entry and entry["slug"] not in known:
+                  sched.append(entry)
+                  known.add(entry["slug"])
+                  subprocess.check_call(["python3", "tools/scripts/update_plan_status.py", "--work-dir", res["work_dir"], "--status", "📅 Scheduled"])
+              else:
+                  subprocess.check_call(["python3", "tools/scripts/update_plan_status.py", "--work-dir", res["work_dir"], "--status", "✅ Generated"])
 
-              remote_dir = f"hc_drive:Rashi Bhavishya/{slug}"
-              subprocess.check_call(["rclone", "copy", str(vdir), remote_dir])
-              vid_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/video.mp4"], text=True).strip()
-              cov_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/thumbnail.jpg"], text=True).strip()
-              vid_id = vid_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
-              cov_id = cov_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
-
-              sched.append({
-                  "slug": slug,
-                  "video_url": f"https://drive.google.com/uc?export=download&id={vid_id}",
-                  "cover_url": f"https://drive.google.com/uc?export=download&id={cov_id}",
-                  "caption_file": f"videos/{slug}/content.txt",
-                  "publish_at": publish_at,
-                  "status": "pending",
-              })
-              subprocess.check_call(["python3", "tools/scripts/update_plan_status.py", "--work-dir", f"work/{slug}", "--status", "📅 Scheduled"])
-
+          sched.sort(key=lambda x: x.get("publish_at", ""))
           sched_path.write_text(json.dumps(sched, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           EOF
 
-      - name: Commit updated daily_plan.md & ig_schedule.json
+      - name: Commit updated schedule & plan
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json; then
             git add strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json
-            git commit -m "chore: update daily_plan.md and ig_schedule.json from CI"
+            git commit -m "chore: schedule parallel-generated videos in ig_schedule.json and daily_plan.md"
             git pull --rebase origin main
             git push
           fi
-
-      - name: Upload generated videos as workflow artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-videos
-          path: videos/*/
-          if-no-files-found: ignore
