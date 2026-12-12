@@ -92,7 +92,18 @@ def ensure_day_in_plan(date_str: str, slugs: list[str]) -> bool:
     return True
 
 
+def extract_ig_caption(raw_text: str) -> str:
+    """Extract Instagram caption section from content.txt if present, and enforce <= 2200 chars."""
+    import re
+    m = re.search(r"={3,}\s*\n\s*INSTAGRAM CAPTION.*?\n={3,}\s*\n(.*?)(?:\n={3,}|\Z)", raw_text, re.DOTALL | re.IGNORECASE)
+    caption = m.group(1).strip() if m else raw_text.strip()
+    if len(caption) > 2200:
+        caption = caption[:2197].rstrip() + "..."
+    return caption
+
+
 def cmd_upload_reel(cfg: dict, video_url: str, caption: str, cover_url: str | None, publish_at: str | None) -> None:
+    import time
     ig_id = cfg["ig_user_id"]
     token = cfg["access_token"]
     payload = {
@@ -114,6 +125,14 @@ def cmd_upload_reel(cfg: dict, video_url: str, caption: str, cover_url: str | No
     print(f"Created Reel container: {creation_id}")
 
     if not publish_at:
+        for _ in range(24):
+            st = api_get(creation_id, {"fields": "status_code", "access_token": token})
+            code = st.get("status_code")
+            if code == "FINISHED":
+                break
+            if code == "ERROR":
+                raise RuntimeError(f"IG media container {creation_id} failed: {st}")
+            time.sleep(5)
         pub = api_post(f"{ig_id}/media_publish", {"creation_id": creation_id, "access_token": token})
         print(f"Published Reel: {pub}")
     else:
@@ -145,7 +164,7 @@ def cmd_run_schedule(cfg: dict) -> None:
             continue
         due = datetime.fromisoformat(item["publish_at"]).astimezone(timezone.utc)
         if due <= now:
-            caption = (ROOT / item["caption_file"]).read_text(encoding="utf-8").strip()
+            caption = extract_ig_caption((ROOT / item["caption_file"]).read_text(encoding="utf-8"))
             print(f"Publishing due Reel: {item['slug']} (due {item['publish_at']})")
             cmd_upload_reel(cfg, item["video_url"], caption, item.get("cover_url"), None)
             item["status"] = "published"

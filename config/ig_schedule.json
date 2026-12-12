@@ -5,7 +5,8 @@
     "cover_url": "https://drive.google.com/uc?export=download&id=1E2Pq8PKU74SM0di_OOzbK5r8vmUmfDAH",
     "caption_file": "videos/2026-12-12_daily_chandra_makar/content.txt",
     "publish_at": "2026-12-12T07:30:00+05:30",
-    "status": "pending"
+    "status": "published",
+    "published_at_utc": "2026-12-12T04:03:37.566773+00:00"
   },
   {
     "slug": "2026-12-12_vrishabh_shani_margi",
@@ -13,7 +14,8 @@
     "cover_url": "https://drive.google.com/uc?export=download&id=1skyAva7kk3CSyhBNVKPg6QIk9pwuOTGt",
     "caption_file": "videos/2026-12-12_vrishabh_shani_margi/content.txt",
     "publish_at": "2026-12-12T09:00:00+05:30",
-    "status": "pending"
+    "status": "published",
+    "published_at_utc": "2026-12-12T04:03:37.566773+00:00"
   },
   {
     "slug": "2026-12-12_tula_shani_margi",
