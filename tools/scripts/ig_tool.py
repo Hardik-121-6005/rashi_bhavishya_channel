@@ -17,9 +17,36 @@ SCHEDULE_PATH = ROOT / "config" / "ig_schedule.json"
 TIMINGS_PLAN_PATH = ROOT / "strategy" / "month_01_2026-12-12_to_2027-01-14" / "daily_timings_plan.md"
 GRAPH_BASE = "https://graph.facebook.com/v21.0"
 
-# Default 5-slot IST schedule for 5+ daily videos, tuned to Indian astrology/spiritual audience behavior:
-# Morning alignment (07:30, 09:00), Midday break (13:00), Evening wind-down peak (18:45, 20:30).
-DEFAULT_SLOTS_IST = ["07:30", "09:00", "13:00", "18:45", "20:30", "21:45"]
+# Lifecycle-aware IST slot pools (hard cutoff: 21:00 IST — never schedule after 21:00 IST).
+# Categories:
+#   daily             -> 06:45 IST (today's Chandra rashifal)
+#   festival_same_day -> 08:30 IST (today's festival/muhurat)
+#   festival_next_day -> 11:00, 14:30, 17:15 IST (next day's festival/muhurat, always after 10:30 IST)
+#   weekly            -> 18:45, 17:45 IST (weekly sky overview)
+#   multi_month       -> 13:00, 16:45, 19:45, 20:15, 20:45, 21:00, 10:30, 15:15 IST (long-term transits)
+#   evergreen         -> 20:00, 20:30, 21:00, 16:15 IST (conceptual explainers)
+CATEGORY_SLOTS_IST = {
+    "daily": ["06:45", "07:15"],
+    "festival_same_day": ["08:30", "09:00"],
+    "festival_next_day": ["11:00", "14:30", "17:15", "18:15"],
+    "weekly": ["18:45", "17:45"],
+    "multi_month": ["13:00", "16:45", "19:45", "20:15", "20:45", "21:00", "10:30", "15:15"],
+    "evergreen": ["20:00", "20:30", "21:00", "16:15"],
+}
+DEFAULT_SLOTS_IST = ["06:45", "11:00", "13:00", "16:45", "18:45", "20:00", "21:00"]
+
+
+def infer_category(slug: str) -> str:
+    s = slug.lower()
+    if "daily_" in s or "chandra" in s:
+        return "daily"
+    if "weekly" in s:
+        return "weekly"
+    if any(k in s for k in ("panchami", "ekadashi", "kharmas", "sankranti", "amavasya", "purnima", "jayanti", "lohri", "festival")):
+        return "festival_next_day"
+    if any(k in s for k in ("tithi", "nakshatra", "explained", "kya_hai")):
+        return "evergreen"
+    return "multi_month"
 
 
 def load_config() -> dict:
@@ -63,32 +90,59 @@ def cmd_insights(cfg: dict) -> None:
         print(f"- {item['id']} | {item.get('media_type')} | {ts} | likes={item.get('like_count', 0)} | {item.get('permalink', '')}")
 
 
-def ensure_day_in_plan(date_str: str, slugs: list[str]) -> bool:
-    """Add a date section to daily_timings_plan.md if not already present. Returns True if added."""
+def assign_slots_for_day(items: list[str]) -> list[tuple[str, str, str]]:
+    """Assign non-overlapping IST slots (<= 21:00 IST) based on each item's lifecycle category.
+    Each item can be 'slug' or 'slug:category'.
+    Returns list of (slot_ist, slug, category).
+    """
+    used: set[str] = set()
+    assigned: list[tuple[str, str, str]] = []
+    for raw in items:
+        if ":" in raw:
+            slug, cat = raw.split(":", 1)
+        else:
+            slug, cat = raw, infer_category(raw)
+        pool = CATEGORY_SLOTS_IST.get(cat, DEFAULT_SLOTS_IST)
+        slot = next((t for t in pool if t not in used), None)
+        if slot is None:
+            slot = next((t for t in DEFAULT_SLOTS_IST if t not in used), "21:00")
+        used.add(slot)
+        assigned.append((slot, slug, cat))
+    assigned.sort(key=lambda x: x[0])
+    return assigned
+
+
+def ensure_day_in_plan(date_str: str, slugs: list[str], force: bool = False) -> bool:
+    """Add a date section to daily_timings_plan.md if not already present (or replace if force=True)."""
     TIMINGS_PLAN_PATH.parent.mkdir(parents=True, exist_ok=True)
     if TIMINGS_PLAN_PATH.exists():
         content = TIMINGS_PLAN_PATH.read_text(encoding="utf-8")
     else:
         content = (
             "# Daily Instagram Upload Timings Plan (IST)\n\n"
-            "Auto-managed per date. If a date already exists below, new runs for that date skip re-adding.\n\n"
+            "Auto-managed per date via `python3 tools/scripts/ig_tool.py plan-day <YYYY-MM-DD> <slug1> <slug2> ...`.\n"
+            "If a date already exists below, new runs for that date skip re-adding.\n\n"
         )
 
     header = f"## {date_str}"
-    if header in content:
+    if header in content and not force:
         print(f"SKIP: {date_str} already exists in {TIMINGS_PLAN_PATH.relative_to(ROOT)}")
         return False
 
+    if header in content and force:
+        import re
+        content = re.sub(rf"## {re.escape(date_str)}\n.*?(?=\n## |\Z)", "", content, flags=re.DOTALL).rstrip() + "\n\n"
+
+    assigned = assign_slots_for_day(slugs)
     lines = [header, ""]
-    lines.append("| # | Time (IST) | Video Slug | Status |")
-    lines.append("|---|---|---|---|")
-    for idx, slug in enumerate(slugs):
-        slot = DEFAULT_SLOTS_IST[idx] if idx < len(DEFAULT_SLOTS_IST) else f"{21 + (idx - 5)}:00"
-        lines.append(f"| {idx + 1} | {slot} IST | `{slug}` | pending |")
+    lines.append("| # | Time (IST) | Category | Video Slug | Status |")
+    lines.append("|---|---|---|---|---|")
+    for idx, (slot, slug, cat) in enumerate(assigned):
+        lines.append(f"| {idx + 1} | {slot} IST | `{cat}` | `{slug}` | pending |")
     lines.append("")
 
     TIMINGS_PLAN_PATH.write_text(content + "\n".join(lines) + "\n", encoding="utf-8")
-    print(f"ADDED: {date_str} ({len(slugs)} slots) -> {TIMINGS_PLAN_PATH.relative_to(ROOT)}")
+    print(f"ADDED: {date_str} ({len(assigned)} slots, all <= 21:00 IST) -> {TIMINGS_PLAN_PATH.relative_to(ROOT)}")
     return True
 
 
@@ -170,6 +224,10 @@ def cmd_run_schedule(cfg: dict) -> None:
             item["status"] = "published"
             item["published_at_utc"] = now.isoformat()
             changed = True
+            work_dir = ROOT / "work" / item["slug"]
+            if (work_dir / "brief.json").exists():
+                import subprocess
+                subprocess.run([sys.executable, str(ROOT / "tools" / "scripts" / "update_plan_status.py"), "--work-dir", str(work_dir), "--status", "🚀 Posted"], check=False)
     if changed:
         SCHEDULE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -182,7 +240,8 @@ def main() -> int:
 
     p_plan = sub.add_parser("plan-day", help="Add date-wise upload timing plan if not already present")
     p_plan.add_argument("date", help="Date YYYY-MM-DD")
-    p_plan.add_argument("slugs", nargs="+", help="Video slugs for that date")
+    p_plan.add_argument("slugs", nargs="+", help="Video slugs (optionally slug:category)")
+    p_plan.add_argument("--force", action="store_true", help="Replace existing date section if present")
 
     p_up = sub.add_parser("upload-reel", help="Upload or schedule a Reel via public video_url")
     p_up.add_argument("--video-url", required=True, help="Publicly accessible HTTPS URL to video.mp4")
@@ -202,7 +261,7 @@ def main() -> int:
         if args.cmd == "insights":
             cmd_insights(cfg)
         elif args.cmd == "plan-day":
-            ensure_day_in_plan(args.date, args.slugs)
+            ensure_day_in_plan(args.date, args.slugs, force=args.force)
         elif args.cmd == "upload-reel":
             caption = Path(args.caption_file).read_text(encoding="utf-8").strip()
             cmd_upload_reel(cfg, args.video_url, caption, args.cover_url, args.schedule_iso)

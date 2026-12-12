@@ -32,8 +32,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet config/ig_schedule.json; then
-            git add config/ig_schedule.json
-            git commit -m "chore: update ig_schedule.json published status"
+          if ! git diff --quiet config/ig_schedule.json strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md; then
+            git add config/ig_schedule.json strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md
+            git commit -m "chore: update ig_schedule.json and daily_plan.md status"
             git push
           fi

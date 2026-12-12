@@ -9,21 +9,32 @@
 ## 2. Daily Date-Wise Upload Timing Plan
 - **Plan file:** `strategy/month_01_2026-12-12_to_2027-01-14/daily_timings_plan.md`
 - **Rule on generation:**
-  1. When generating the **first** video for a target date (`YYYY-MM-DD`), run:
-     `python3 tools/scripts/ig_tool.py plan-day <YYYY-MM-DD> <slug1> <slug2> ...`
-     This adds all planned videos for that date with their IST upload slots.
+  1. When generating the **first** video for a target date (`YYYY-MM-DD`), read **all** planned videos for that date from `daily_plan.md`, research each topic's best audience window, and **reorder/assign** them to the IST slots that fit each topic best (never assign slots blindly in the list order of `daily_plan.md` — e.g., a video listed at the bottom may belong in `07:30` or `09:00` IST if its topic is morning/devotional/daily-alignment). Run `python3 tools/scripts/ig_tool.py plan-day <YYYY-MM-DD> <slug1> <slug2> ...` in that researched slot order.
   2. When generating subsequent videos for the **same** date, `plan-day` detects the date header already exists and skips re-adding.
   3. When asked for "next generation", check `videos/` and `daily_timings_plan.md` to see where generation stopped, and generate the next date's videos in order.
   4. **Mark generated videos:** Whenever a video is generated, mark it as `generated` in `daily_plan.md` (and update its status in `daily_timings_plan.md`).
 
-### Optimal IST Slots (India Astrology / Rashifal Niche)
-Based on Indian audience behavior for spiritual/astrology Reels and competitor benchmarks:
-- **Slot 1 — 07:30 IST:** Morning alignment (horoscope/transit check before work/commute)
-- **Slot 2 — 09:00 IST:** Late morning routine
-- **Slot 3 — 13:00 IST:** Midday lunch-break scroll
-- **Slot 4 — 18:45 IST:** Primary evening wind-down peak (6:30–9:30 PM IST is highest engagement for astrology)
-- **Slot 5 — 20:30 IST:** Prime night reflective window
-- **Slot 6 — 21:45 IST:** Overflow slot on big sky days (6+ videos)
+### Optimal IST Slots & Content Lifecycle Matrix (India Astrology Niche)
+**Hard rule:** Never schedule any video after **21:00 IST** (Indian family/astrology viewership drops sharply after 9:30 PM). Route every video by **expiration / lifecycle category**, never blindly in list order:
+
+| Lifecycle Category | Formats | IST Window | Why |
+|---|---|---|---|
+| **`daily`** (same-day expiring) | `D` (Daily Chandra Rashifal) | **06:45 IST** | Morning planning mindset (tea/commute); posting at night wastes it. |
+| **`festival_same_day`** | `F` (today's fast/festival) | **08:30 IST** | Morning devotional/puja check. |
+| **`festival_next_day`** | `F` (tomorrow's festival/muhurat) | **After 10:30 IST** (`11:00`, `14:30`, `17:15`) | People search & save next day's muhurat/vidhi the day before from late morning through evening. |
+| **`weekly`** (7-day span) | `W` (Weekly Sky) | **18:45 IST** | Broad 12-rashi appeal in the primary evening wind-down peak. |
+| **`multi_month`** (long-term Gochar) | `S` / `D` (Shani, Guru, Rahu) | **13:00**, **16:45**, **19:45**, **20:15**, **21:00 IST** | Does not expire in 1 day; lunch break & post-work/dinner relaxation yield high watch-time. |
+| **`evergreen`** (conceptual) | `K` (Explainers) | **20:00 – 21:00 IST** | Viewers are relaxed and watch deeper explanations all the way through. |
+
+## 2B. Format Selection Strategy (Matching Visuals to Content Type)
+Every topic uses its dedicated format in `tools/scripts/yantra_template.py` — never force a rashi-kundali layout onto a festival or explainer:
+- **`D` (`canvas_D`):** Daily Moon or 12-rashi transit overview (rashi dial lights up `शुभ` vs `संयम` groups).
+- **`S` (`canvas_S`):** Single-rashi multi-month Gochar (dial → चंद्र कुंडली house count → mod timeline → बृहत्संहिता/फलदीपिका cards → 3 steps).
+- **`F` (`canvas_F`):** Festival / Muhurat / Kharmas (`intro` → `tithi` panchang timeline → `arth` → `parampara` belief plaques).
+- **`W` (`canvas_W`):** Weekly Sky (`intro` → `hafta` multi-day dial movement across planets & vrats → `kadam`).
+- **`K` (`canvas_K`):** Panchang / Jyotish Explainer (`intro` → `samjh` step-by-step plaques → optional `shastra` rule → `kadam`).
+
+*Note:* `S` and `D` are in `READY` in `yantra_template.py`; `F`, `W`, and `K` are already drafted in `yantra_template.py` (`canvas_F`, `canvas_W`, `canvas_K`) and should be verified with `stills` before enabling in `READY`.
 
 *Periodic tuning:* Run `python3 tools/scripts/ig_tool.py insights` to inspect `@grah_rashi` media timestamps and likes/views once posts accumulate, and adjust slots toward the highest-performing hours.
 

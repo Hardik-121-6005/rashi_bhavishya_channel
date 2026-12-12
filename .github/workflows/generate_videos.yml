@@ -50,6 +50,7 @@ jobs:
         run: |
           if [ -n "${{ github.event.inputs.work_dir }}" ]; then
             ./make_video.sh "${{ github.event.inputs.work_dir }}" all
+            python3 tools/scripts/update_plan_status.py --work-dir "${{ github.event.inputs.work_dir }}" --status "✅ Generated"
           else
             python3 - << 'EOF'
           import os, subprocess
@@ -75,7 +76,18 @@ jobs:
           print(f"Generating {len(batch)} pending video(s) for {target_date}: {[b.name for b in batch]}")
           for wd in batch:
               subprocess.check_call(["./make_video.sh", str(wd), "all"])
+              subprocess.check_call(["python3", "tools/scripts/update_plan_status.py", "--work-dir", str(wd), "--status", "✅ Generated"])
           EOF
+          fi
+
+      - name: Commit updated daily_plan.md status
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md; then
+            git add strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md
+            git commit -m "chore: mark generated videos in daily_plan.md"
+            git push
           fi
 
       - name: Upload generated videos as workflow artifacts
