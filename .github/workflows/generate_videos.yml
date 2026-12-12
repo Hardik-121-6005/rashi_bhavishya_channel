@@ -52,7 +52,7 @@ jobs:
                   pending.append(wd)
               if pending:
                   target_date = pending[0].name.split("_")[0]
-                  batch = [str(wd) for wd in pending if wd.name.startswith(target_date + "_")]
+                  batch = [str(wd) for wd in pending if wd.name.startswith(target_date + "_")][:1]
               else:
                   batch = []
 
@@ -122,8 +122,17 @@ jobs:
           tools/tts_venv/bin/pip install --no-cache-dir -r /tmp/tts_cpu_reqs.txt
           (cd studio && npm ci)
 
-      - name: Generate video
-        run: ./make_video.sh "${{ matrix.work_dir }}" all
+      - name: Generate video (verify stills first, then full pipeline)
+        run: |
+          WD="${{ matrix.work_dir }}"
+          ./make_video.sh "$WD" build
+          ./make_video.sh "$WD" lint
+          ./make_video.sh "$WD" stills
+          ./make_video.sh "$WD" voice
+          ./make_video.sh "$WD" render
+          ./make_video.sh "$WD" thumb
+          ./make_video.sh "$WD" kit
+          ./make_video.sh "$WD" finish
 
       - name: Upload to Google Drive & emit schedule metadata
         env:
@@ -223,9 +232,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json; then
+          if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json videos/; then
             git add strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json
-            git commit -m "chore: schedule parallel-generated videos in ig_schedule.json and daily_plan.md"
+            git add videos/*/content.txt videos/*/thumbnail.jpg || true
+            git commit -m "chore: schedule generated video in ig_schedule.json and daily_plan.md"
             git pull --rebase origin main
             git push
           fi

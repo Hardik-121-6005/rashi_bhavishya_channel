@@ -1,7 +1,16 @@
 import { Config } from "@remotion/cli/config";
+import fs from "node:fs";
 
-// Remotion's downloaded headless Chrome crashed on this Mac (ICU check failure), so use the installed Google Chrome.
-Config.setBrowserExecutable("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+const chrome = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium-browser",
+  "/usr/bin/chromium",
+].find((p) => p && fs.existsSync(p));
+if (chrome) {
+  Config.setBrowserExecutable(chrome);
+}
 Config.setVideoImageFormat("jpeg");
 Config.setJpegQuality(92);
 Config.setCodec("h264");

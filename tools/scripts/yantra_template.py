@@ -26,6 +26,7 @@ from rashi_house import R, house  # noqa: E402
 
 ROOT = ck.project_root(HERE)
 TMP = os.environ.get("TMPDIR_RENDER", "/Volumes/ExtremeSSD/HardikChitroda/.tmp_render")
+os.makedirs(TMP, exist_ok=True)
 
 # ======================================================================================================
 # LOCKED SETTINGS. The same for every video. Changing anything here changes the whole channel: owner only.
