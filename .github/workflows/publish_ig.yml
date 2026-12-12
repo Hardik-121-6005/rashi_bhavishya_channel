@@ -35,5 +35,6 @@ jobs:
           if ! git diff --quiet config/ig_schedule.json strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md; then
             git add config/ig_schedule.json strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md
             git commit -m "chore: update ig_schedule.json and daily_plan.md status"
+            git pull --rebase origin main
             git push
           fi

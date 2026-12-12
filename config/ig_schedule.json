@@ -32,7 +32,8 @@
     "cover_url": "https://drive.google.com/uc?export=download&id=1TISYZaG6qbCyY0uDSyG21K6PeGE5fBNc",
     "caption_file": "videos/2026-12-12_shani_margi_12_rashis/content.txt",
     "publish_at": "2026-12-12T18:45:00+05:30",
-    "status": "pending"
+    "status": "published",
+    "published_at_utc": "2026-12-12T13:50:04+00:00"
   },
   {
     "slug": "2026-12-12_guru_vakri_12_rashis",
