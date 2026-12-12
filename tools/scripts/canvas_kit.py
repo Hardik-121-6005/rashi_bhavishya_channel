@@ -18,7 +18,8 @@ after its own scene starts (at least 36 frames of travel), the same rhythm as th
 import json, os, subprocess, sys
 
 FPS = 30
-TMP = os.environ.get("RENDER_TMP", "/Volumes/ExtremeSSD/HardikChitroda/.tmp_render")
+TMP = os.environ.get("RENDER_TMP") or os.environ.get("TMPDIR_RENDER") or os.environ.get("TMPDIR") or "/Volumes/ExtremeSSD/HardikChitroda/.tmp_render"
+os.makedirs(TMP, exist_ok=True)
 
 
 def project_root(start):

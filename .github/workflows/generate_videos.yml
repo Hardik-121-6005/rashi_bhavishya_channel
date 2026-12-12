@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TMPDIR_RENDER: /tmp/render
+      RENDER_TMP: /tmp/render
       HF_HOME: ${{ github.workspace }}/tools/models/hf_cache
       HF_HUB_OFFLINE: "0"
     steps:
@@ -91,9 +92,9 @@ jobs:
               print("No pending work folders found.")
               raise SystemExit(0)
 
-          # Process the earliest pending date batch (max 2 per run to stay well within GitHub runner limits)
+          # Process 1 pending video from the earliest pending date per run (avoids 6h CI CPU timeout)
           target_date = pending[0].name.split("_")[0]
-          batch = [wd for wd in pending if wd.name.startswith(target_date + "_")][:2]
+          batch = [wd for wd in pending if wd.name.startswith(target_date + "_")][:1]
           print(f"Generating {len(batch)} pending video(s) for {target_date}: {[b.name for b in batch]}")
           for wd in batch:
               subprocess.check_call(["./make_video.sh", str(wd), "all"])
