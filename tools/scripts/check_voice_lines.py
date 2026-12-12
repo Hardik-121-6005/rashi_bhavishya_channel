@@ -5,9 +5,9 @@
 import glob, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ["HF_HOME"] = os.path.join(ROOT, "tools", "models", "hf_cache")
-os.environ["HF_HUB_CACHE"] = os.path.join(os.environ["HF_HOME"], "hub")
-os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ.setdefault("HF_HOME", os.path.join(ROOT, "tools", "models", "hf_cache"))
+os.environ.setdefault("HF_HUB_CACHE", os.path.join(os.environ["HF_HOME"], "hub"))
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 import soundfile as sf  # noqa: E402
 import numpy as np  # noqa: E402
 from transformers import pipeline  # noqa: E402

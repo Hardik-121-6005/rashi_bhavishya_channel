@@ -20,6 +20,7 @@ jobs:
     env:
       TMPDIR_RENDER: /tmp/render
       HF_HOME: ${{ github.workspace }}/tools/models/hf_cache
+      HF_HUB_OFFLINE: "0"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
