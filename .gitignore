@@ -1,7 +1,8 @@
 # rebuilt on each machine (see README.md "Setup")
 tools/tts_venv/
 tools/astro_venv/
-tools/models/
+tools/models/*
+!tools/models/rnnoise/
 studio/node_modules/
 # render output and caches
 studio/public/*/

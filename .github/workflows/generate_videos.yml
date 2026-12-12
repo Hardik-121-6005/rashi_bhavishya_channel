@@ -17,6 +17,9 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    env:
+      TMPDIR_RENDER: /tmp/render
+      HF_HOME: ${{ github.workspace }}/tools/models/hf_cache
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,7 +27,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -34,7 +37,18 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg chromium-browser
+          sudo apt-get install -y ffmpeg chromium-browser rclone
+
+      - name: Cache Python, Node & HuggingFace models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            studio/node_modules
+            tools/models/hf_cache
+          key: ${{ runner.os }}-v1-${{ hashFiles('tools/tts_requirements.txt', 'studio/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-v1-
 
       - name: Install Python & Node dependencies
         run: |
@@ -70,9 +84,9 @@ jobs:
               print("No pending work folders found.")
               raise SystemExit(0)
 
-          # Process the earliest pending date batch
+          # Process the earliest pending date batch (max 2 per run to stay well within GitHub runner limits)
           target_date = pending[0].name.split("_")[0]
-          batch = [wd for wd in pending if wd.name.startswith(target_date + "_")]
+          batch = [wd for wd in pending if wd.name.startswith(target_date + "_")][:2]
           print(f"Generating {len(batch)} pending video(s) for {target_date}: {[b.name for b in batch]}")
           for wd in batch:
               subprocess.check_call(["./make_video.sh", str(wd), "all"])
@@ -80,13 +94,64 @@ jobs:
           EOF
           fi
 
-      - name: Commit updated daily_plan.md status
+      - name: Upload to Google Drive & queue ig_schedule.json (if GDRIVE_RCLONE_CONF secret is set)
+        env:
+          GDRIVE_RCLONE_CONF: ${{ secrets.GDRIVE_RCLONE_CONF }}
+        run: |
+          if [ -z "$GDRIVE_RCLONE_CONF" ]; then
+            echo "GDRIVE_RCLONE_CONF secret not set; skipping automatic Drive upload & IG scheduling."
+            exit 0
+          fi
+          mkdir -p ~/.config/rclone
+          printf "%s\n" "$GDRIVE_RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          python3 - << 'EOF'
+          import json, subprocess
+          from pathlib import Path
+
+          sched_path = Path("config/ig_schedule.json")
+          sched = json.loads(sched_path.read_text(encoding="utf-8")) if sched_path.exists() else []
+          known = {x["slug"] for x in sched}
+
+          for vdir in sorted(Path("videos").glob("*_*")):
+              slug = vdir.name
+              if slug in known or not (vdir / "video.mp4").exists():
+                  continue
+              brief_p = Path("work") / slug / "brief.json"
+              if not brief_p.exists():
+                  continue
+              brief = json.loads(brief_p.read_text(encoding="utf-8"))
+              publish_at = brief.get("publish_at")
+              if not publish_at:
+                  print(f"Skipping {slug}: missing publish_at in brief.json")
+                  continue
+
+              remote_dir = f"gdrive:Rashi Bhavishya/{slug}"
+              subprocess.check_call(["rclone", "copy", str(vdir), remote_dir])
+              vid_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/video.mp4"], text=True).strip()
+              cov_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/thumbnail.jpg"], text=True).strip()
+              vid_id = vid_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
+              cov_id = cov_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
+
+              sched.append({
+                  "slug": slug,
+                  "video_url": f"https://drive.google.com/uc?export=download&id={vid_id}",
+                  "cover_url": f"https://drive.google.com/uc?export=download&id={cov_id}",
+                  "caption_file": f"videos/{slug}/content.txt",
+                  "publish_at": publish_at,
+                  "status": "pending",
+              })
+              subprocess.check_call(["python3", "tools/scripts/update_plan_status.py", "--work-dir", f"work/{slug}", "--status", "📅 Scheduled"])
+
+          sched_path.write_text(json.dumps(sched, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          EOF
+
+      - name: Commit updated daily_plan.md & ig_schedule.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md; then
-            git add strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md
-            git commit -m "chore: mark generated videos in daily_plan.md"
+          if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json; then
+            git add strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json
+            git commit -m "chore: update daily_plan.md and ig_schedule.json from CI"
             git push
           fi
 
