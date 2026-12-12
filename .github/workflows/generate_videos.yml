@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       work_dir:
-        description: "Optional work folder (e.g. work/2026-12-13_mesh_shani_margi)"
+        description: "Optional specific work folder (e.g. work/2026-12-13_mesh_shani_margi)"
         required: false
         default: ""
 
@@ -46,10 +46,42 @@ jobs:
           tools/tts_venv/bin/pip install -r tools/tts_requirements.txt
           (cd studio && npm ci)
 
-      - name: Generate video(s)
+      - name: Generate pending video(s)
         run: |
           if [ -n "${{ github.event.inputs.work_dir }}" ]; then
             ./make_video.sh "${{ github.event.inputs.work_dir }}" all
           else
-            echo "No work_dir specified; ready for scheduled brief.json folders."
+            python3 - << 'EOF'
+          import os, subprocess
+          from pathlib import Path
+
+          work_dirs = sorted(Path("work").glob("*_*"))
+          pending = []
+          for wd in work_dirs:
+              if not (wd / "brief.json").exists() or not (wd / "fact_check.md").exists():
+                  continue
+              out_mp4 = Path("videos") / wd.name / "video.mp4"
+              if out_mp4.exists():
+                  continue
+              pending.append(wd)
+
+          if not pending:
+              print("No pending work folders found.")
+              raise SystemExit(0)
+
+          # Process the earliest pending date batch
+          target_date = pending[0].name.split("_")[0]
+          batch = [wd for wd in pending if wd.name.startswith(target_date + "_")]
+          print(f"Generating {len(batch)} pending video(s) for {target_date}: {[b.name for b in batch]}")
+          for wd in batch:
+              subprocess.check_call(["./make_video.sh", str(wd), "all"])
+          EOF
           fi
+
+      - name: Upload generated videos as workflow artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-videos
+          path: videos/*/
+          if-no-files-found: ignore
