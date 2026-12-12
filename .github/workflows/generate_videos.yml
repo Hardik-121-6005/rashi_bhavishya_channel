@@ -52,7 +52,7 @@ jobs:
                   pending.append(wd)
               if pending:
                   target_date = pending[0].name.split("_")[0]
-                  batch = [str(wd) for wd in pending if wd.name.startswith(target_date + "_")][:1]
+                  batch = [str(wd) for wd in pending if wd.name.startswith(target_date + "_")]
               else:
                   batch = []
 
@@ -154,10 +154,11 @@ jobs:
               rc = Path.home() / ".config" / "rclone"
               rc.mkdir(parents=True, exist_ok=True)
               (rc / "rclone.conf").write_text(conf + "\n", encoding="utf-8")
-              remote_dir = f"hc_drive:Rashi Bhavishya/{slug}"
-              subprocess.check_call(["rclone", "copy", str(vdir), remote_dir])
-              vid_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/video.mp4"], text=True).strip()
-              cov_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/thumbnail.jpg"], text=True).strip()
+              remote_dir = f"hc_drive:{slug}"
+              rclone_flags = ["--drive-root-folder-id", "1V5Wl5XSqo479Vu2bUZa36s9Uzl_f08PM"]
+              subprocess.check_call(["rclone", "copy", str(vdir), remote_dir, *rclone_flags])
+              vid_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/video.mp4", *rclone_flags], text=True).strip()
+              cov_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/thumbnail.jpg", *rclone_flags], text=True).strip()
               vid_id = vid_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
               cov_id = cov_url.split("id=")[-1].split("/d/")[-1].split("/")[0]
               result["schedule_entry"] = {
