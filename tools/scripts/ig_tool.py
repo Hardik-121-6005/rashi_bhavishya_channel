@@ -218,7 +218,7 @@ def cmd_run_schedule(cfg: dict) -> None:
             continue
         due = datetime.fromisoformat(item["publish_at"]).astimezone(timezone.utc)
         if due <= now:
-            caption = extract_ig_caption((ROOT / item["caption_file"]).read_text(encoding="utf-8"))
+            caption = item.get("caption") or extract_ig_caption((ROOT / item["caption_file"]).read_text(encoding="utf-8"))
             print(f"Publishing due Reel: {item['slug']} (due {item['publish_at']})")
             cmd_upload_reel(cfg, item["video_url"], caption, item.get("cover_url"), None)
             item["status"] = "published"

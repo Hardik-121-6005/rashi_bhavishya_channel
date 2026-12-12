@@ -156,6 +156,7 @@ jobs:
                   "video_url": f"https://drive.google.com/uc?export=download&id={vid_id}",
                   "cover_url": f"https://drive.google.com/uc?export=download&id={cov_id}",
                   "caption_file": f"videos/{slug}/content.txt",
+                  "caption": (vdir / "content.txt").read_text(encoding="utf-8") if (vdir / "content.txt").exists() else "",
                   "publish_at": brief["publish_at"],
                   "status": "pending",
               }
