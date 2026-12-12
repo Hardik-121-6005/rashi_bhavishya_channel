@@ -131,7 +131,7 @@ jobs:
                   print(f"Skipping {slug}: missing publish_at in brief.json")
                   continue
 
-              remote_dir = f"gdrive:Rashi Bhavishya/{slug}"
+              remote_dir = f"hc_drive:Rashi Bhavishya/{slug}"
               subprocess.check_call(["rclone", "copy", str(vdir), remote_dir])
               vid_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/video.mp4"], text=True).strip()
               cov_url = subprocess.check_output(["rclone", "link", f"{remote_dir}/thumbnail.jpg"], text=True).strip()
