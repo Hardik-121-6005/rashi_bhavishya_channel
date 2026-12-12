@@ -11,7 +11,7 @@ import path from "node:path";
 const spec = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const base = JSON.parse(fs.readFileSync(spec.props, "utf8"));
 fs.mkdirSync(spec.out, { recursive: true });
-const browserExecutable = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+import { browserExecutable } from "./chrome_path.mjs";
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
 for (const it of spec.items) {
   const inputProps = { ...base, script: { ...base.script, ...(it.script ?? {}) } };

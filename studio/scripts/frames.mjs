@@ -8,7 +8,7 @@ import path from "node:path";
 const [id, propsPath, outDir, scale, ...shots] = process.argv.slice(2);
 const inputProps = JSON.parse(fs.readFileSync(propsPath, "utf8"));
 fs.mkdirSync(outDir, { recursive: true });
-const browserExecutable = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+import { browserExecutable } from "./chrome_path.mjs";
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
 const puppeteerInstance = await openBrowser("chrome", { browserExecutable });
 try {

@@ -8,7 +8,7 @@ import path from "node:path";
 const [id, propsPath, out, scale = "1", range, conc = "6"] = process.argv.slice(2);
 const inputProps = JSON.parse(fs.readFileSync(propsPath, "utf8"));
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-const browserExecutable = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+import { browserExecutable } from "./chrome_path.mjs";
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
 try {
   const composition = await selectComposition({ serveUrl, id, inputProps, browserExecutable, timeoutInMilliseconds: 180000 });

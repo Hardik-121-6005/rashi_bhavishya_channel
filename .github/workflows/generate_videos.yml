@@ -1,6 +1,11 @@
 name: Generate Videos on GitHub Actions
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "work/*/brief.json"
+      - "work/*/fact_check.md"
   schedule:
     # Runs daily at 18:30 UTC (00:00 IST)
     - cron: "30 18 * * *"

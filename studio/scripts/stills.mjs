@@ -9,7 +9,7 @@ const [id, timelinePath, outDir, before = "0.3", scale = "0.5", propsPath] = pro
 const tl = JSON.parse(fs.readFileSync(timelinePath, "utf8"));
 const inputProps = propsPath ? JSON.parse(fs.readFileSync(propsPath, "utf8")) : {};
 fs.mkdirSync(outDir, { recursive: true });
-const browserExecutable = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+import { browserExecutable } from "./chrome_path.mjs";
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
 // ONE browser for every still, always closed at the end (a browser per still left orphaned Chrome processes behind)
 const puppeteerInstance = await openBrowser("chrome", { browserExecutable });
