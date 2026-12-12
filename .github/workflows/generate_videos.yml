@@ -34,6 +34,11 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
@@ -43,21 +48,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/pip
             studio/node_modules
             tools/models/hf_cache
-          key: ${{ runner.os }}-v1-${{ hashFiles('tools/tts_requirements.txt', 'studio/package-lock.json') }}
+          key: ${{ runner.os }}-v2-${{ hashFiles('studio/package-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-v1-
+            ${{ runner.os }}-v2-
 
       - name: Install Python & Node dependencies
         run: |
           python3 -m venv tools/astro_venv
-          tools/astro_venv/bin/pip install --upgrade pip
-          tools/astro_venv/bin/pip install -r tools/astro_requirements.txt
+          tools/astro_venv/bin/pip install --no-cache-dir --upgrade pip
+          tools/astro_venv/bin/pip install --no-cache-dir -r tools/astro_requirements.txt
           python3 -m venv tools/tts_venv
-          tools/tts_venv/bin/pip install --upgrade pip
-          tools/tts_venv/bin/pip install -r tools/tts_requirements.txt
+          tools/tts_venv/bin/pip install --no-cache-dir --upgrade pip
+          tools/tts_venv/bin/pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          grep -vE '^(nvidia-|cuda-|triton==|torch==|torchaudio==)' tools/tts_requirements.txt > /tmp/tts_cpu_reqs.txt
+          tools/tts_venv/bin/pip install --no-cache-dir -r /tmp/tts_cpu_reqs.txt
           (cd studio && npm ci)
 
       - name: Generate pending video(s)
