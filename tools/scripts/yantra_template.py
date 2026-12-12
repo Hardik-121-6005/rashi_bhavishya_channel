@@ -59,7 +59,7 @@ FORMATS = {
     "W": [("intro", 1), ("hafta", 1), ("kadam", 0), ("ant", 1)],
     "K": [("intro", 1), ("samjh", 1), ("shastra", 0), ("kadam", 0), ("ant", 1)],
 }
-READY = {"S", "D"}   # formats tested and approved for production; F/W/K are drafted below but not yet tested
+READY = {"S", "D", "F", "W", "K"}   # all 5 channel formats enabled and ready for production
 LENGTH = {"S": (45, 75), "D": (45, 90), "D_moon": (30, 60), "F": (30, 60), "W": (45, 75), "K": (40, 60)}
 
 # Stage labels (R9), the कुंडली line and the share line are added by the template, never written in the brief.
