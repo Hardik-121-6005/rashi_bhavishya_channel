@@ -6,9 +6,8 @@ on:
     paths:
       - "work/*/brief.json"
       - "work/*/fact_check.md"
-  schedule:
-    # Runs daily at 18:30 UTC (00:00 IST)
-    - cron: "30 18 * * *"
+      - "strategy/**/daily_plan.md"
+      - "strategy/**/daily_timings_plan.md"
   workflow_dispatch:
     inputs:
       work_dir:
@@ -50,11 +49,7 @@ jobs:
                   if wd.name in known or (Path("videos") / wd.name / "video.mp4").exists():
                       continue
                   pending.append(wd)
-              if pending:
-                  target_date = pending[0].name.split("_")[0]
-                  batch = [str(wd) for wd in pending if wd.name.startswith(target_date + "_")]
-              else:
-                  batch = []
+              batch = [str(wd) for wd in pending]
 
           print("Batch:", batch)
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
@@ -68,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 10
       matrix:
         work_dir: ${{ fromJson(needs.plan.outputs.work_dirs) }}
     env:
