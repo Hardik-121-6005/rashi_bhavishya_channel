@@ -1,0 +1,31 @@
+# 2026-12-15_kark_surya_dhanu · कर्क: खरमास 30 दिन, सूर्य छठे घर में · fact check
+
+Checked: 2026-12-13.
+
+## Dates (two sources each)
+
+| # | Claim | Swiss Ephemeris (Lahiri, IST) | Drik Panchang (New Delhi) | Status |
+|---|---|---|---|---|
+| 1 | 16 दिसंबर 2026 सुबह सूर्य धनु में प्रवेश | `rashi_transits.py`: `2026-12-16 10:25 सूर्य → धनु` | Drik Panchang: `Dec 16, 2026 at 10:29 AM` | ✔ |
+| 2 | 14 जनवरी 2027 रात सूर्य मकर में प्रवेश | `rashi_transits.py`: `2027-01-14 21:10 सूर्य → मकर` | Drik Panchang: `Jan 14, 2027 at 09:14 PM` | ✔ |
+| 3 | Dial coins (all planets) | `sky.json` from `rashi_sky.py` at `2026-12-16 12:00` | not needed (drawing only) | ✔ |
+
+## Houses (only from `tools/scripts/rashi_house.py`)
+
+| # | Claim | Check |
+|---|---|---|
+| 4 | धनु = 6th from कर्क | `rashi_house.py धनु` → कर्क: 6 ✔ |
+| 5 | मकर = 7th from कर्क | `rashi_house.py मकर` → कर्क: 7 ✔ |
+
+## Classical results (only from `strategy/gochar_results_BS104_PD26.md`)
+
+| # | Line | Source (verbatim) | Status |
+|---|---|---|---|
+| 6 | बृहत्संहिता: छठे सूर्य से रोग, शत्रु व दुख से मुक्ति | BS 104.5: "freed from diseases, from enemies and from grief" | ✔ |
+| 7 | फलदीपिका: छठे सूर्य रोग, शत्रु व शोक दूर करते हैं | PD 26.10: "remove all diseases, destroy enemies, and dispel all sorrows" | ✔ |
+
+## Beliefs (spoken as मान्यता / परंपरा, no source needed)
+
+| # | Line | Status |
+|---|---|---|
+| 8 | मान्यता है कि सुबह सूर्य को जल देने से आत्मबल बढ़ता है | ✔ said as "मान्यता है कि" |

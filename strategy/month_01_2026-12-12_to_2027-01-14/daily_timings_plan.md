@@ -36,3 +36,16 @@ If a date already exists below, new runs for that date skip re-adding.
 | 5 | 19:45 IST | `multi_month` | `2026-12-14_tula_guru_vakri` | pending |
 | 6 | 20:15 IST | `multi_month` | `2026-12-14_dhanu_guru_vakri` | pending |
 
+## 2026-12-15
+
+| # | Time (IST) | Category | Video Slug | Status |
+|---|---|---|---|---|
+| 1 | 06:45 IST | `daily` | `2026-12-15_daily_chandra_kumbh` | pending |
+| 2 | 11:00 IST | `festival_next_day` | `2026-12-15_surya_dhanu_12_rashis` | pending |
+| 3 | 13:00 IST | `multi_month` | `2026-12-15_singh_shani_margi` | pending |
+| 4 | 16:45 IST | `multi_month` | `2026-12-15_kanya_shani_margi` | pending |
+| 5 | 19:45 IST | `multi_month` | `2026-12-15_vrishabh_guru_vakri` | pending |
+| 6 | 20:15 IST | `multi_month` | `2026-12-15_kumbh_guru_vakri` | pending |
+| 7 | 20:45 IST | `multi_month` | `2026-12-15_kark_surya_dhanu` | pending |
+| 8 | 21:00 IST | `multi_month` | `2026-12-15_tula_surya_dhanu` | pending |
+

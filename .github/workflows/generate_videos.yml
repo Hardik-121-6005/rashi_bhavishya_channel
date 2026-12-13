@@ -15,6 +15,10 @@ on:
         required: false
         default: ""
 
+concurrency:
+  group: generate-videos-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -44,7 +48,16 @@ jobs:
               work_dirs = sorted(Path("work").glob("*_*"))
               pending = []
               for wd in work_dirs:
-                  if not (wd / "brief.json").exists() or not (wd / "fact_check.md").exists():
+                  brief_p = wd / "brief.json"
+                  if not brief_p.exists() or not (wd / "fact_check.md").exists():
+                      continue
+                  try:
+                      brief_obj = json.loads(brief_p.read_text(encoding="utf-8"))
+                  except Exception as exc:
+                      print(f"SKIP (invalid brief.json): {wd} ({exc})")
+                      continue
+                  if not str(brief_obj.get("publish_at", "")).strip():
+                      print(f"SKIP (missing publish_at): {wd}")
                       continue
                   if wd.name in known or (Path("videos") / wd.name / "video.mp4").exists():
                       continue

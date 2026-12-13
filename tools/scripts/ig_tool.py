@@ -223,8 +223,10 @@ def cmd_run_schedule(cfg: dict) -> None:
             print(f"Publishing due Reel: {item['slug']} (due {item['publish_at']})")
             cmd_upload_reel(cfg, item["video_url"], caption, item.get("cover_url"), None)
             item["status"] = "published"
-            item["published_at_utc"] = now.isoformat()
+            item["published_at_utc"] = datetime.now(timezone.utc).isoformat()
             changed = True
+            # Save status immediately after each reel so partial loop failure never double-posts.
+            SCHEDULE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             work_dir = ROOT / "work" / item["slug"]
             if (work_dir / "brief.json").exists():
                 import subprocess
