@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       work_dir:
-        description: "Optional specific work folder (e.g. work/2026-12-13_mesh_shani_margi)"
+        description: "Optional work folder(s), comma-separated (e.g. work/2026-12-13_mesh_shani_margi)"
         required: false
         default: ""
 
@@ -37,7 +37,7 @@ jobs:
 
           manual = "${{ github.event.inputs.work_dir }}".strip()
           if manual:
-              batch = [manual]
+              batch = [x.strip() for x in manual.split(",") if x.strip()]
           else:
               sched_path = Path("config/ig_schedule.json")
               known = {x["slug"] for x in json.loads(sched_path.read_text(encoding="utf-8"))} if sched_path.exists() else set()
