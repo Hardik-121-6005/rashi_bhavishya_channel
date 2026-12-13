@@ -50,7 +50,8 @@
     "cover_url": "https://drive.google.com/uc?export=download&id=19UrzQJxKVAwuKMF-2NZxPJktLvfa0TLH",
     "caption_file": "videos/2026-12-13_daily_chandra_makar/content.txt",
     "publish_at": "2026-12-13T06:45:00+05:30",
-    "status": "pending"
+    "status": "published",
+    "published_at_utc": "2026-12-13T02:45:08.519050+00:00"
   },
   {
     "slug": "2026-12-13_vivah_panchami",
