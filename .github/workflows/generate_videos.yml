@@ -39,9 +39,10 @@ jobs:
           import json, os
           from pathlib import Path
 
+          MAX_BATCH = 5
           manual = "${{ github.event.inputs.work_dir }}".strip()
           if manual:
-              batch = [x.strip() for x in manual.split(",") if x.strip()]
+              batch = [x.strip() for x in manual.split(",") if x.strip()][:MAX_BATCH]
           else:
               sched_path = Path("config/ig_schedule.json")
               known = {x["slug"] for x in json.loads(sched_path.read_text(encoding="utf-8"))} if sched_path.exists() else set()
@@ -56,13 +57,17 @@ jobs:
                   except Exception as exc:
                       print(f"SKIP (invalid brief.json): {wd} ({exc})")
                       continue
-                  if not str(brief_obj.get("publish_at", "")).strip():
+                  pub_at = str(brief_obj.get("publish_at", "")).strip()
+                  if not pub_at:
                       print(f"SKIP (missing publish_at): {wd}")
                       continue
                   if wd.name in known or (Path("videos") / wd.name / "video.mp4").exists():
                       continue
-                  pending.append(wd)
-              batch = [str(wd) for wd in pending]
+                  pending.append((pub_at, wd))
+              pending.sort(key=lambda item: (item[0], item[1].name))
+              batch = [str(wd) for _, wd in pending[:MAX_BATCH]]
+              if len(pending) > MAX_BATCH:
+                  print(f"Capped batch to first {MAX_BATCH} of {len(pending)} pending videos; trigger remaining from Admin Panel.")
 
           print("Batch:", batch)
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
@@ -76,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 5
       matrix:
         work_dir: ${{ fromJson(needs.plan.outputs.work_dirs) }}
     env:
