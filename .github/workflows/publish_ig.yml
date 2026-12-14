@@ -1,9 +1,11 @@
 name: Publish Scheduled Instagram Reels
 
+# Posts every due "pending" item in config/ig_schedule.json.
+# No GitHub timer (it runs late and skips runs): cron-job.org starts this
+# workflow ("workflow_dispatch") 2 minutes after each post time. Those calls are
+# updated by sync_cronjobs.yml on every change to config/ig_schedule.json, so any
+# scheduled time works. You can also start it by hand (Actions -> Run workflow).
 on:
-  schedule:
-    # Runs every 15 minutes in UTC
-    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 concurrency:

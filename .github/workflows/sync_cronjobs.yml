@@ -1,0 +1,36 @@
+name: Sync cron-job.org post times
+
+# Every change to the Instagram queue (scheduled from the Mac or the admin
+# panel) updates the cron-job.org calls that start publish_ig.yml, so a reel
+# scheduled at any time gets a call 2 minutes after its post time.
+# Needs Actions secrets CRONJOB_API_KEY and GH_DISPATCH_TOKEN
+# (see tools/scripts/sync_cronjobs.py).
+on:
+  push:
+    branches: [main]
+    paths:
+      - config/ig_schedule.json
+      - config/channel.json
+      - tools/scripts/ig_tool.py
+      - tools/scripts/sync_cronjobs.py
+  workflow_dispatch:
+
+concurrency:
+  group: sync-cronjobs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update cron-job.org
+        env:
+          CRONJOB_API_KEY: ${{ secrets.CRONJOB_API_KEY }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: python3 tools/scripts/sync_cronjobs.py --here
