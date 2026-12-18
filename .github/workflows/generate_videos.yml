@@ -21,6 +21,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   plan:
@@ -216,9 +217,10 @@ jobs:
           path: /tmp/ci_results
           merge-multiple: true
 
-      - name: Update ig_schedule.json & daily_plan.md
+      - name: Write the update script
         run: |
-          python3 - << 'EOF'
+          mkdir -p /tmp/finalize
+          cat > /tmp/finalize/update.py << 'EOF'
           import json, subprocess
           from pathlib import Path
 
@@ -242,14 +244,49 @@ jobs:
           sched_path.write_text(json.dumps(sched, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           EOF
 
-      - name: Commit updated schedule & plan
+      # The publish workflow also commits ig_schedule.json every 15 minutes. If the two clash, start again
+      # from the newest main and re-apply the update, instead of failing and losing the generated videos.
+      - name: Save schedule & plan (retries on a clash)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json videos/; then
+          for attempt in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python3 /tmp/finalize/update.py
+            if git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json; then
+              echo "Nothing to save."; exit 0
+            fi
             git add strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json
-            git add videos/*/content.txt videos/*/thumbnail.jpg || true
-            git commit -m "chore: schedule generated video in ig_schedule.json and daily_plan.md"
-            git pull --rebase origin main
-            git push
-          fi
+            git commit -q -m "chore: schedule generated video in ig_schedule.json and daily_plan.md"
+            if git push -q origin HEAD:main; then echo "Saved on attempt $attempt."; exit 0; fi
+            echo "Push clashed (attempt $attempt); retrying."; sleep $((attempt * 7))
+          done
+          echo "Could not save the schedule after 6 attempts."; exit 1
+
+      # Only 5 videos are made per run. If more briefs are waiting, start the next run.
+      - name: Start the next batch if briefs are still waiting
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(python3 - << 'EOF'
+          import json
+          from pathlib import Path
+          known = {x["slug"] for x in json.loads(Path("config/ig_schedule.json").read_text(encoding="utf-8"))}
+          n = 0
+          for wd in Path("work").glob("*_*"):
+              b = wd / "brief.json"
+              if b.exists() and (wd / "fact_check.md").exists() and wd.name not in known and not (Path("videos") / wd.name / "video.mp4").exists():
+                  try:
+                      if str(json.loads(b.read_text(encoding="utf-8")).get("publish_at", "")).strip():
+                          n += 1
+                  except Exception:
+                      pass
+          print(n)
+          EOF
+          )
+          made=$(python3 -c 'import json,glob; print(sum(1 for f in glob.glob("/tmp/ci_results/*.json") if json.load(open(f)).get("generated")))')
+          echo "Briefs still waiting: $left · videos made in this run: $made"
+          # Stop the chain if this run made nothing (a broken brief would otherwise loop forever).
+          if [ "$left" -gt 0 ] && [ "$made" -gt 0 ]; then gh workflow run generate_videos.yml --ref main -R "$GITHUB_REPOSITORY"; fi
