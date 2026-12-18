@@ -16,6 +16,8 @@ Formats (one fixed scene order each, all in the same look; examples in templates
     F  festival clarity    intro → tithi → arth → parampara → ant
     W  weekly sky          intro → hafta → (kadam) → ant
     K  explainer           intro → samjh → (shastra) → (kadam) → ant
+    T  trio: one sky event for the 3 rashis of one element (approved by the owner 2026-12-19)
+                           intro → chaal → r1 → r2 → r3 → ant   (each rN: ghar line, shastra line, step line)
 """
 import json, os, re, shutil, subprocess, sys
 
@@ -59,9 +61,14 @@ FORMATS = {
     "F": [("intro", 1), ("tithi", 1), ("arth", 1), ("parampara", 1), ("ant", 1)],
     "W": [("intro", 1), ("hafta", 1), ("kadam", 0), ("ant", 1)],
     "K": [("intro", 1), ("samjh", 1), ("shastra", 0), ("kadam", 0), ("ant", 1)],
+    "T": [("intro", 1), ("chaal", 1), ("r1", 1), ("r2", 1), ("r3", 1), ("ant", 1)],
 }
-READY = {"S", "D", "F", "W", "K"}   # all 5 channel formats enabled and ready for production
-LENGTH = {"S": (45, 75), "D": (45, 90), "D_moon": (30, 60), "F": (30, 60), "W": (45, 75), "K": (40, 60)}
+READY = {"S", "D", "F", "W", "K", "T"}   # all 6 channel formats enabled and ready for production (T approved 2026-12-19)
+TRIAL = set()                             # a new format builds only with YANTRA_TRIAL=1 until the owner approves it
+LENGTH = {"S": (45, 75), "D": (45, 90), "D_moon": (30, 60), "F": (30, 60), "W": (45, 75), "K": (40, 60), "T": (50, 80)}
+TATTVA = ["अग्नि", "पृथ्वी", "वायु", "जल"]   # rashi index % 4: मेष सिंह धनु · वृषभ कन्या मकर · मिथुन तुला कुंभ · कर्क वृश्चिक मीन
+TRIO_LABEL = ["पहले, {r} राशि।", "अब, {r} राशि।", "और आख़िर में, {r} राशि।"]
+SHARE_TRIO = "जिस {a}, {b} या {c} राशि वाले को, ये जानना चाहिए, // उसे ये वीडियो ज़रूर भेजिए।"
 
 # Stage labels (R9), the कुंडली line and the share line are added by the template, never written in the brief.
 LABEL = {"chaal": ("{planet} की चाल।", "suspense", 0.5), "ghar": ("आपकी कुंडली में।", "suspense", 0.5),
@@ -81,6 +88,30 @@ VERSES = {
     "शुक्र": ({4} | set(range(32, 39)), {2, 8, 21}), "शनि": ({4} | set(range(39, 46)), {2, 5, 22, 23}), "राहु": (set(), {2, 24}),
 }
 VERSES_ANY = (set().union(*(v[0] for v in VERSES.values())), set().union(*(v[1] for v in VERSES.values())))
+# Which house each house-specific verse is about, checked line by line on wisdomlib (2026-12-18). A quote about one rashi
+# must cite the verse that covers that rashi's house. General verses (BS 104.4, PD 26.2, vedha) are not in this map.
+_H = lambda *r: set(r)
+VERSE_HOUSE = {
+    "सूर्य": ({5: _H(1, 2, 3, 4), 6: _H(5, 6, 7, 8), 7: _H(9, 10, 11, 12)}, {9: _H(1, 2, 3, 4), 10: _H(5, 6, 7, 8), 11: _H(9, 10, 11, 12)}),
+    "गुरु": ({25: _H(1, 2), 26: _H(3, 4), 27: _H(5), 28: _H(6), 29: _H(7), 30: _H(8, 9), 31: _H(10, 11, 12)},
+             {18: _H(1, 2, 3, 4), 19: _H(5, 6, 7, 8), 20: _H(9, 10, 11, 12)}),
+    "बुध": ({19: _H(1), 20: _H(2, 3), 21: _H(4, 5), 22: _H(6, 7, 8), 23: _H(9, 10), 24: _H(11, 12)}, {17: _H(*range(1, 13))}),
+    "शनि": ({39: _H(1), 40: _H(2), 41: _H(3), 42: _H(4), 43: _H(5, 6), 44: _H(7, 8, 9), 45: _H(10, 11, 12)},
+            {22: _H(*range(1, 9)), 23: _H(9, 10, 11, 12)}),
+}
+
+
+def verse_house_err(planet, src, houses):
+    """An error text if `src` is a house verse of `planet` that covers none of `houses`, else None."""
+    m = re.fullmatch(r"(बृहत्संहिता 104|फलदीपिका 26)\.(\d+)", src or "")
+    if not m or planet not in VERSE_HOUSE:
+        return None
+    hm = VERSE_HOUSE[planet][0 if m.group(1).startswith("बृहत्") else 1]
+    v = int(m.group(2))
+    if v in hm and not hm[v] & set(houses):
+        right = [f"{m.group(1)}.{k}" for k, hs in hm.items() if hs & set(houses)]
+        return f'quote {src} is about house {sorted(hm[v])}, but this rashi\'s house is {sorted(houses)}: cite {" or ".join(right)}'
+    return None
 FORBIDDEN = ["मृत्यु", "मौत", "प्राण", "होगा ही", "पक्का मिलेगा", "पक्का होगा", "गारंटी है", "कमेंट", "comment", "kathagyan", "कथाज्ञान"]
 SOURCES = {
     "sky": ("📚 स्रोत: ग्रहों की तारीख़ें Swiss Ephemeris (Lahiri) से गणना करके Drik Panchang से मिलाई गई हैं। "
@@ -135,18 +166,25 @@ def load_brief(wd):
     fmt = b.get("format")
     if fmt not in FORMATS:
         die(f'format "{fmt}" has no template (have: {", ".join(FORMATS)}). Ask the owner before making this video.')
-    if fmt not in READY:
+    if fmt not in READY and not (fmt in TRIAL and os.environ.get("YANTRA_TRIAL") == "1"):
         die(f'format "{fmt}" is drafted in this file but NOT tested or approved yet (ready: {", ".join(READY)}). Ask the owner.')
     name = os.path.basename(os.path.abspath(wd))
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}_[a-z0-9_]+", name):
         die(f"folder name {name} must be <YYYY-MM-DD>_<slug> (lowercase latin slug)")
     if b.get("publish") != name[:10]:
         die(f'brief "publish" ({b.get("publish")}) must equal the folder date ({name[:10]})')
-    if fmt in ("S", "D"):
+    if fmt in ("S", "D", "T"):
         for k in ("from", "to") + (("rashi",) if fmt == "S" else ()):
             if b.get(k) not in R:
                 die(f'"{k}" must be one of {R}')
-    if fmt in ("S", "D") or b.get("planet"):
+    if fmt == "T":
+        rs = b.get("rashis") or []
+        if len(rs) != 3 or len(set(rs)) != 3 or any(r not in R for r in rs):
+            die(f'"rashis": exactly 3 different names from {R}')
+        if len({R.index(r) % 4 for r in rs}) != 1:
+            die('"rashis" must be the 3 rashis of one element: ' + " · ".join(
+                f'{TATTVA[e]}: {", ".join(R[i] for i in range(e, 12, 4))}' for e in range(4)))
+    if fmt in ("S", "D", "T") or b.get("planet"):
         if b.get("planet") not in PLANET or b["planet"] == "केतु":
             die(f'"planet" must be one of {[p for p in PLANET if p != "केतु"]} (no Ketu claims, gochar file)')
     return b
@@ -183,12 +221,22 @@ def check_text(b):
     if fmt == "D":
         g, c, x = groups(b["planet"], R.index(b["to"]))
         gh = GOOD[b["planet"]] - CONFLICT.get(b["planet"], set())
+    part = {}
+    if fmt == "T":
+        part = {f"r{k + 1}": {house(r, b["from"]), house(r, b["to"])} for k, r in enumerate(b["rashis"])}
+        allowed = set().union(*part.values())
     for sid, raw in b["lines"].items():
         for say, _, _ in lines_of(raw, sid):
             toks = words(say)
+            if fmt == "T" and sid in part:
+                own = b["rashis"][int(sid[1]) - 1]
+                other = set(b["rashis"]) - {own, b["from"], b["to"]}
+                errs += [f'{sid}: "{say}" names {r}, but this part is about {own}' for r in {t for t in toks if t in other}]
             for i, t in enumerate(toks):
                 if t in ORD_NUM and any(n.startswith("घर") or n in planets for n in toks[i + 1:i + 3]):
                     n = ORD_NUM[t]
+                    if fmt == "T" and n not in part.get(sid, allowed):
+                        errs.append(f'{sid}: "{say}" names house {n}, but rashi_house.py gives {sorted(part.get(sid, allowed))}')
                     if fmt == "S" and n not in allowed:
                         errs.append(f'{sid}: "{say}" names house {n}, but rashi_house.py gives {sorted(allowed)} '
                                     f'(add it to "also_houses" only if the fact check proves it)')
@@ -205,7 +253,15 @@ def check_text(b):
                         errs.append(f'{sid}: "{say}" names {r}, but rashi_house.py puts {r} in the other group')
     blob = json.dumps(b, ensure_ascii=False).lower()
     errs += [f'forbidden word "{w}" in the brief (STANDARDS.md §2, §3)' for w in FORBIDDEN if w.lower() in blob]
-    for q in b.get("quotes", []):
+    for k, q in enumerate(b.get("quotes", [])):
+        hs = None
+        if fmt == "S":
+            hs = {house(b["rashi"], b["to"])} | set(b.get("also_houses", []))
+        if fmt == "T" and k < 3:
+            hs = {house(b["rashis"][k], b["to"])}
+        e = verse_house_err(b.get("planet"), q.get("src"), hs) if hs else None
+        if e:
+            errs.append(e)
         m = re.fullmatch(r"(बृहत्संहिता 104|फलदीपिका 26)\.(\d+)", q.get("src", ""))
         if not m:
             errs.append(f'quote src "{q.get("src")}" must be "बृहत्संहिता 104.N" or "फलदीपिका 26.N"')
@@ -271,6 +327,14 @@ def build(wd):
             die('"arth_text": 1–2 screen lines, each ≤ 34 characters')
         if len(b.get("steps", [])) != 3:
             die('"steps": exactly 3 (brass plaques in "parampara")')
+    if fmt == "T":
+        if len(b.get("quotes", [])) != 3 or len(b.get("steps", [])) != 3:
+            die('"quotes" and "steps": exactly 3 each, in the order of "rashis" (one palm-leaf card and one step per rashi)')
+        for k in range(3):
+            if len(lines_of(L[f"r{k + 1}"], f"r{k + 1}")) != 3:
+                die(f'"r{k + 1}": exactly 3 lines: the house, the shastra (its card shows), the step. The rashi label is added.')
+            if len(b["steps"][k].get("title", "")) > 18 or len(b["steps"][k].get("sub", "")) > 30:
+                die(f'step {k + 1}: "title" ≤ 18, "sub" ≤ 30 characters (screen text)')
     if fmt == "K" and not 2 <= len(b.get("points", [])) <= 3:
         die('"points": 2–3 {title, sub} (brass plaques in "samjh")')
     if fmt == "W":
@@ -290,7 +354,7 @@ def build(wd):
     # sky: the dial coins come from the ephemeris, never from the brief
     when = b.get("sky_at") or f'{b["publish"]} 06:00'
     sky = dict(main=sky_at(when))
-    if fmt in ("S", "D"):
+    if fmt in ("S", "D", "T"):
         now = sign_of(sky["main"], b["planet"])
         if now not in (R.index(b["from"]), R.index(b["to"])):
             die(f'ephemeris puts {b["planet"]} in {R[now]} at {when}, but the brief says {b["from"]} → {b["to"]}. Fix the brief or "sky_at".')
@@ -309,12 +373,15 @@ def build(wd):
 
     # script
     S = lambda say, mood="narrate", pause=None: dict(say=say, mood=mood, **({"pause": pause} if pause is not None else {}))
-    share = SHARE_RASHI.format(rashi=b["rashi"]) if fmt == "S" else SHARE_ALL
+    share = (SHARE_RASHI.format(rashi=b["rashi"]) if fmt == "S" else
+             SHARE_TRIO.format(a=b["rashis"][0], b=b["rashis"][1], c=b["rashis"][2]) if fmt == "T" else SHARE_ALL)
     closing = [S(*KUNDLI_LINE), S(share, "cta")]
     scenes = []
     for k, sid in enumerate(order):
         ls = [S(*x) for x in lines_of(L[sid], sid)]
-        if sid in LABEL:
+        if fmt == "T" and re.fullmatch(r"r[123]", sid):
+            ls.insert(0, S(TRIO_LABEL[int(sid[1]) - 1].format(r=b["rashis"][int(sid[1]) - 1]), "suspense", 0.4))
+        elif sid in LABEL:
             t, m, p = LABEL[sid]
             ls.insert(0, S(t.format(planet=b.get("planet", "")), m, p))
         if fmt == "S" and sid == "kadam":
@@ -342,8 +409,9 @@ def build(wd):
         die('"upload.titles": exactly 5, each ≤ 100 characters')
     if not 5 <= len(up["faq"]) <= 7:
         die('"upload.faq": 5–7 questions')
-    share_txt = (f"जिस {b['rashi']} राशि वाले को ये जानना चाहिए, उसे ये वीडियो ज़रूर भेजिए 🙏" if fmt == "S"
-                 else "जिसे ये जानना चाहिए, उसे ये वीडियो ज़रूर भेजिए 🙏")
+    who = (f"जिस {b['rashi']} राशि वाले को" if fmt == "S" else
+           f"जिस {b['rashis'][0]}, {b['rashis'][1]} या {b['rashis'][2]} राशि वाले को" if fmt == "T" else "जिसे")
+    share_txt = f"{who} ये जानना चाहिए, उसे ये वीडियो ज़रूर भेजिए 🙏"
     handle = CHANNEL.get("youtube_handle")
     faq = "\n\n".join(f"❓ {q['q']}\n{q['a']}" for q in up["faq"])
     intro = f"{up['hook'].strip()}\n\n📖 {up['explain'].strip()}\n\n{faq}\n\n💡 {up['step'].strip()}"
@@ -354,8 +422,7 @@ def build(wd):
     if len(ig.get("hashtags", [])) != 5:
         die('"upload.instagram.hashtags": exactly 5')
     ig_handle = CHANNEL.get("instagram_handle")
-    who = f"जिस {b['rashi']} राशि वाले को" if fmt == "S" else "जिसे"
-    cap = (f"{ig['caption'].strip()}\n\n📌 Save करें, तारीख़ याद रहेगी।\n🙏 {who} ये जानना चाहिए, उसे भेजिए।"
+    cap =(f"{ig['caption'].strip()}\n\n📌 Save करें, तारीख़ याद रहेगी।\n🙏 {who} ये जानना चाहिए, उसे भेजिए।"
            + (f"\n➕ ऐसी ही वीडियो के लिए follow करें {ig_handle}" if ig_handle else "") + f"\n\n{CHANNEL['ai_line_instagram']}")
     kit = dict(titles=titles, description_intro=intro, description_outro=outro, hashtags=tags_h, tags=up["tags"], chapters={},
                instagram=dict(caption=cap, hashtags=ig["hashtags"]))
@@ -363,9 +430,10 @@ def build(wd):
 
     # one thumbnail (STANDARDS.md §5): the landed dial, a title line + hook word, date in the pill. Never the result.
     th = b.get("thumb") or {}
-    top = f"{b['rashi']} राशि" if fmt == "S" else th.get("title") or {"D": "12 राशियाँ", "W": "इस हफ़्ते"}.get(fmt)
+    top = (f"{b['rashi']} राशि" if fmt == "S" else " · ".join(b["rashis"]) if fmt == "T" else
+           th.get("title") or {"D": "12 राशियाँ", "W": "इस हफ़्ते"}.get(fmt))
     if not th.get("hook") or not th.get("date") or not top:
-        die('"thumb": {"hook": one word or two, "date": "11 दिसंबर"' + ('' if fmt in "SDW" else ', "title": "खरमास"') + '}')
+        die('"thumb": {"hook": one word or two, "date": "11 दिसंबर"' + ('' if fmt in "SDWT" else ', "title": "खरमास"') + '}')
     if any(w in th["hook"] + top for w in ("शुभ", "अशुभ", "लाभ", "नुकसान")):
         die("the thumbnail never shows the result (शुभ/अशुभ): STANDARDS.md §5")
     vid = os.path.basename(os.path.abspath(wd))
@@ -669,9 +737,47 @@ def canvas_K(P):
     P.ant()
 
 
+def canvas_T(P):
+    """Trio: the dial turns to each of the 3 rashis in turn: its house (dial), its verse (palm-leaf card), its step (dial)."""
+    b, F, A, E = P.b, P.F, P.A, P.E
+    planet, cp, rs = b["planet"], PLANET[b["planet"]], b["rashis"]
+    fi, ti = R.index(b["from"]), R.index(b["to"])
+    moves = fi != ti
+    mv = F("chaal", 1 + int(b.get("move_line", 1))) if moves else 0
+    el = TATTVA[R.index(rs[0]) % 4]
+    # dial turns: hold, then 40 frames of turn (the engine eases from the PREVIOUS keyframe, so every turn needs a hold key)
+    track, cur = spin(ti), ti
+    for k, r in enumerate(rs):
+        t0 = A(f"r{k + 1}") - 6
+        nxt = cur + ((R.index(r) - cur + 6) % 12 - 6)
+        track += [[t0, cur], [t0 + 40, nxt]]
+        cur = nxt
+    pl = P.coins(P.sky["main"], skip=planet)
+    pl += [dict(t=cp, sign=fi, hot=True, until=mv), dict(t=cp, sign=ti, hot=True, at=mv)] if moves else [dict(t=cp, sign=ti, hot=True)]
+    P.dial(pl, track, pointer="")
+    ev = b["event"]
+    P.screen([(ev["date"], "big"), (ev["what"], "small")], F("intro", 1), A("chaal"))
+    P.screen([(f"{planet}: {b['from']} → {b['to']}" if moves else f"{planet} · {b['to']} में", "big"),
+              (f"{el} तत्व: {' · '.join(rs)}", "small")], F("chaal", 1), E("chaal") + 8)
+    P.cut.step("intro", banner=dict(kicker=kicker(), title=b["headline"], sub=b["intro_sub"]), **CAM_DIAL)
+    P.cut.step("chaal", banner=dict(kicker=f"{planet} की चाल", title=f"{b['from']} → {b['to']}" if moves else f"{planet} {b['to']} में", sub=ev["date"]), **CAM_DIAL)
+    for k, r in enumerate(rs):
+        sid = f"r{k + 1}"
+        ht = house(r, b["to"])
+        q, st = b["quotes"][k], b["steps"][k]
+        P.screen([(f"{r} राशि", "big"), (f"{planet}: चंद्र राशि से {ORD[ht - 1]} घर", "small")],
+                 F(sid, 0), F(sid, 2) - 4)
+        P.screen([(st["title"], "big"), (st.get("sub", ""), "small")], F(sid, 3), E(sid) + 8)
+        P.cut.step(sid, banner=dict(kicker=f"{el} तत्व · {k + 1}/3", title=f"{r} राशि", sub=f"{ORD_OBL[ht - 1]} घर में {planet}"), **CAM_DIAL)
+        P.cut.substep(f"{sid}_shastra", F(sid, 2) - 4, banner=dict(kicker="शास्त्र", title=f"{ORD[ht - 1]} {planet}", sub="वराहमिहिर · मंत्रेश्वर"),
+                      card=dict(icon="📜", title=q["src"], lines=q["lines"], at=F(sid, 2) - 16), **CAM_CARD)
+        P.cut.substep(f"{sid}_kadam", F(sid, 3) + 4, banner=dict(kicker="पहला कदम", title=f"{r} राशि", sub=f"{ORD_OBL[ht - 1]} घर में {planet}"), **CAM_DIAL)
+    P.ant()
+
+
 def canvas(wd, args):
     P = Pic(wd, args)
-    {"S": canvas_S, "D": canvas_D, "F": canvas_F, "W": canvas_W, "K": canvas_K}[P.b["format"]](P)
+    {"S": canvas_S, "D": canvas_D, "F": canvas_F, "W": canvas_W, "K": canvas_K, "T": canvas_T}[P.b["format"]](P)
     os.makedirs(os.path.join(wd, "output"), exist_ok=True)
     P.finish()
 

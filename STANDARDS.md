@@ -115,7 +115,7 @@ Most checks are automatic: the step stops with `STOP: …` and the reason. Rows 
 
 | # | Check | Where | Pass |
 |---|---|---|---|
-| 1 | Brief | `build` | All fields valid; house numbers spoken = rashi_house.py; quote verses are about that planet; ephemeris agrees with from/to; no forbidden word |
+| 1 | Brief | `build` | All fields valid; house numbers spoken = rashi_house.py; quote verses are about that planet **and cover that rashi's house** (map `VERSE_HOUSE` in the template: Sun, Jupiter, Saturn; others still by hand); ephemeris agrees with from/to; no forbidden word |
 | 2 | `fact_check.md` | you + `finish` | Every spoken and on-screen claim and every FAQ answer has a row; dates have 2 sources; no TODO / (check) / `<placeholder>` left |
 | 3 | Lint | `lint` (and inside `voice`) | 0 errors; read every WARN |
 | 4 | Voice words | inside `voice` (`check_voice_lines.py`) | No missing or changed words |
@@ -140,6 +140,7 @@ You write the parts in `brief.json` → `upload`. The template adds the fixed pa
 
 - **AI line (required):** `इस वीडियो की आवाज़ और चित्र AI की मदद से बनाए गए हैं (AI narration)।` Caption: `(आवाज़ और चित्र AI की मदद से बनाए गए हैं)`. Turn on the platform AI label when posting.
 - Every FAQ answer must be in `fact_check.md`. Cite verses as "बृहत्संहिता 104.4", "फलदीपिका 26.23", exactly as in the gochar file. Unverified citations are not allowed.
+- **The verse must be the one for that house.** BS v.5–7, 25–31, 39–45 and PD sl.9–11, 18–20, 22–23 each cover only some houses (example: Jupiter BS 104.27 = 5th house only). Five posted videos (12–15 Dec 2026) cited the wrong verse of the right planet; `build` now stops on this for Sun, Jupiter and Saturn.
 - 📚 Sources block names: Swiss Ephemeris (Lahiri), Drik Panchang, Brihat Samhita 104, Phaladeepika 26.
 
 ## 8. Making a new video (the recipe)
