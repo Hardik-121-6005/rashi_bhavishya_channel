@@ -9,6 +9,7 @@ If this file and another doc disagree, this file wins. If you need to break a ru
 - **A video = 2 hand-written files.** Write `work/<date>_<slug>/brief.json` (from `templates/brief_S.example.json`) and `fact_check.md` (from `templates/fact_check_S.example.md`). The steps make everything else.
 - **A final video folder = 3 files.** `videos/<date>_<slug>/` holds exactly `video.mp4`, `thumbnail.jpg`, `content.txt` (title, description, hashtags, keywords, Instagram caption). Nothing else.
 - **Folder map and setup:** `README.md`.
+- **Order of work (stages S0–S7):** `workflow/README.md`: S1–S2 in the AI chat, S3–S7 automatic (GitHub). It adds stages and checks around this rulebook and changes no rule. **Replies while making a video:** `workflow/RESPONSE_FORMAT.md`.
 
 ---
 

@@ -1,0 +1,248 @@
+{
+ "channel": "राशि-भविष्य (Rashi)",
+ "master_version": 1,
+ "updated": "2026-12-19",
+ "summary": "Hindi rashi-phal from real planet movement. STANDARDS.md is the rulebook; one fixed yantra look. S1–S2 in the AI chat, then the GitHub generate run makes voice → video → package → Drive → schedule; Instagram only.",
+ "styles": {
+  "name": "Formats",
+  "doc": "strategy/05_fixed_video_style.md",
+  "codes": [
+   {
+    "code": "S",
+    "meaning": "one rashi, one sky event (45–75 s)"
+   },
+   {
+    "code": "T",
+    "meaning": "trio: the 3 rashis of one element, 4 videos cover all 12 (50–80 s)"
+   },
+   {
+    "code": "D",
+    "meaning": "daily dial, all 12 rashis"
+   },
+   {
+    "code": "F",
+    "meaning": "festival clarity"
+   },
+   {
+    "code": "W",
+    "meaning": "weekly sky"
+   },
+   {
+    "code": "K",
+    "meaning": "explainer"
+   }
+  ]
+ },
+ "voice": {
+  "default": "v2",
+  "versions": [
+   "v2"
+  ],
+  "fixed": true,
+  "doc": "STANDARDS.md"
+ },
+ "stages": [
+  {
+   "id": "S0",
+   "name": "Channel setup",
+   "mode": "once",
+   "folder": "workflow/S0_channel_setup",
+   "summary": "STANDARDS.md rulebook, fixed style, month plan (build.py), slot pools"
+  },
+  {
+   "id": "S1",
+   "name": "Topic",
+   "mode": "agent",
+   "folder": "workflow/S1_topic",
+   "summary": "sky event + rashi(s) + format S / T from the month plan",
+   "substages": [
+    {
+     "id": "1a",
+     "name": "Sky research (ephemeris + Drik)",
+     "kind": "research"
+    },
+    {
+     "id": "1b",
+     "name": "Own channel (Insights)",
+     "kind": "research"
+    },
+    {
+     "id": "1c",
+     "name": "Month plan rows",
+     "kind": "research"
+    },
+    {
+     "id": "1d",
+     "name": "Format S / T",
+     "kind": "work"
+    },
+    {
+     "id": "1e",
+     "name": "Check",
+     "kind": "qc",
+     "doc": "workflow/S1_topic/qc_topic.md"
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "name": "Script",
+   "mode": "agent",
+   "folder": "workflow/S2_script",
+   "gate": "push = generation starts",
+   "summary": "fact_check.md, narration lines, video script (on-screen fields + upload), publish_at, build + lint + stills, push",
+   "substages": [
+    {
+     "id": "2a",
+     "name": "Facts (blocking)",
+     "kind": "research"
+    },
+    {
+     "id": "2b",
+     "name": "Narration script (lines)",
+     "kind": "work"
+    },
+    {
+     "id": "2c",
+     "name": "Video script (on-screen + upload)",
+     "kind": "work",
+     "styles": [
+      "S",
+      "T"
+     ]
+    },
+    {
+     "id": "2d",
+     "name": "Slot (publish_at + plan_times.py)",
+     "kind": "research",
+     "tool": "plan_times.py"
+    },
+    {
+     "id": "2e",
+     "name": "Build + lint + stills",
+     "kind": "work",
+     "tool": "make_video.sh build|lint|stills"
+    },
+    {
+     "id": "2f",
+     "name": "Check",
+     "kind": "qc",
+     "doc": "workflow/S2_script/qc_script.md"
+    }
+   ]
+  },
+  {
+   "id": "S3",
+   "name": "Voice",
+   "mode": "auto",
+   "folder": "workflow/S3_voice",
+   "summary": "make_video.sh voice (v2, fixed) + voice word check",
+   "substages": [
+    {
+     "id": "3a",
+     "name": "voice + check_voice_lines",
+     "kind": "auto"
+    }
+   ]
+  },
+  {
+   "id": "S4",
+   "name": "Video",
+   "mode": "auto",
+   "folder": "workflow/S4_video",
+   "summary": "render (yantra look) + thumbnail",
+   "substages": [
+    {
+     "id": "4a",
+     "name": "render",
+     "kind": "auto"
+    },
+    {
+     "id": "4b",
+     "name": "thumb (look check after the run)",
+     "kind": "auto"
+    }
+   ]
+  },
+  {
+   "id": "S5",
+   "name": "Package",
+   "mode": "auto",
+   "folder": "workflow/S5_package",
+   "summary": "kit + finish (length, loudness, standard lines) → videos/<date>_<slug>/",
+   "substages": [
+    {
+     "id": "5a",
+     "name": "kit",
+     "kind": "auto"
+    },
+    {
+     "id": "5b",
+     "name": "finish (checks 7–10)",
+     "kind": "qc"
+    }
+   ]
+  },
+  {
+   "id": "S6",
+   "name": "Schedule",
+   "mode": "auto",
+   "folder": "workflow/S6_schedule",
+   "summary": "Drive + Instagram queue at publish_at + plan time/status, next batch",
+   "substages": [
+    {
+     "id": "6a",
+     "name": "Drive + queue + plan",
+     "kind": "auto"
+    },
+    {
+     "id": "6b",
+     "name": "Check the run + plan_times --check",
+     "kind": "qc",
+     "doc": "workflow/S6_schedule/STAGE.md"
+    }
+   ]
+  },
+  {
+   "id": "S7",
+   "name": "Publish",
+   "mode": "auto",
+   "folder": "workflow/S7_publish",
+   "summary": "publish_ig.yml posts at the time (never twice); Insights → next month's plan",
+   "substages": [
+    {
+     "id": "7a",
+     "name": "Post (publish_ig.yml)",
+     "kind": "auto"
+    },
+    {
+     "id": "7b",
+     "name": "Learn (weekly Insights)",
+     "kind": "research"
+    }
+   ]
+  }
+ ],
+ "loops": [
+  {
+   "from": "S2",
+   "to": "S2",
+   "label": "build / lint STOP → fix facts or lines"
+  },
+  {
+   "from": "S3",
+   "to": "S2",
+   "label": "generate run STOP → fix in chat, push again"
+  },
+  {
+   "from": "S4",
+   "to": "S2",
+   "label": "thumbnail / still looks wrong → video script"
+  },
+  {
+   "from": "S7",
+   "to": "S1",
+   "label": "Insights → next month's plan"
+  }
+ ]
+}
