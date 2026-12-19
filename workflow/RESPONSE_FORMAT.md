@@ -42,6 +42,7 @@ An owner gate (S1 pick, S3 audio, any ✋ in STAGE.md) adds what to check and wh
 | S4 Video | <look / engine> · QC <score>/5 |
 | S5 Package | <MB> MB · cover ✅ · caption ✅ |
 | S6 Schedule | IG <date time> · YT <date time or —> · Drive ✅ |
+| Share | 📄 Drive doc / 💻 GitHub <link> (only when the video promises one; S2 › 2e) |
 Plan ✅ · Creator Studio in sync ✅ · Next: <next ID or "Next up is empty">
 ```
 
