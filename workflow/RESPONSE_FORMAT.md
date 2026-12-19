@@ -16,6 +16,7 @@ The owner reads progress in several tools; every tool answers in exactly these b
   ✅ 2a facts · ✅ 2b style · ✅ 2v voice v4 · ⏳ 2c slot · ◻ 2d write · ◻ 2e QC
 ```
 A failed check adds one line: `  ↺ 2e QC 2/3 · hook takes 3 s, rewriting line 1`
+Optional sub-stages (like 2n new style) appear only when they run: `✅ 2b style: no fit (art form) · ⏳ 2n new style · ◻ 2d write`
 
 ## 2 · Stage end (then wait)
 ```
