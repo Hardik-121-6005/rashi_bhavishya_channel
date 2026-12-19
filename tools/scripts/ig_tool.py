@@ -8,7 +8,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -206,33 +206,108 @@ def cmd_upload_story(cfg: dict, video_url: str) -> None:
     print(f"Published Story: {pub}")
 
 
+def _norm(text: str) -> str:
+    return " ".join((text or "").split())[:300]
+
+
+def find_posted(cfg: dict, caption: str, since: datetime) -> str:
+    """media id of a post on the account with this caption made after `since`, "" if none. Asked before every post
+    and after any publish error, so one reel never goes out twice (queued run, timeout after publish, lost status push)."""
+    want = _norm(caption)
+    if not want:
+        return ""
+    data = api_get(f"{cfg['ig_user_id']}/media", {"fields": "id,caption,timestamp", "limit": 25,
+                                                  "access_token": cfg["access_token"]}).get("data", [])
+    for m in data:
+        ts = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z")
+        if ts >= since and _norm(m.get("caption", "")) == want:
+            return m["id"]
+    return ""
+
+
+def post_reel_safe(cfg: dict, video_url: str, caption: str, cover_url: str | None) -> str:
+    """Post one Reel now and return its media id. Waits up to 10 min for processing; if media_publish errors or
+    times out, looks on the account before failing (Instagram sometimes publishes and still returns an error)."""
+    import time
+    ig_id, token = cfg["ig_user_id"], cfg["access_token"]
+    started = datetime.now(timezone.utc) - timedelta(minutes=2)
+    payload = {"media_type": "REELS", "video_url": video_url, "caption": caption, "share_to_feed": "true", "access_token": token}
+    if cover_url:
+        payload["cover_url"] = cover_url
+    cid = api_post(f"{ig_id}/media", payload)["id"]
+    print(f"  container {cid}")
+    for _ in range(60):
+        code = api_get(cid, {"fields": "status_code", "access_token": token}).get("status_code")
+        if code == "FINISHED":
+            break
+        if code in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"IG media container {cid} failed: {code}")
+        time.sleep(10)
+    else:
+        raise RuntimeError("Instagram still processing after 10 min")
+    try:
+        return api_post(f"{ig_id}/media_publish", {"creation_id": cid, "access_token": token}).get("id", "")
+    except Exception as e:  # noqa: BLE001
+        print(f"  media_publish error ({e}); checking whether the reel went live anyway", file=sys.stderr)
+        for _ in range(4):
+            time.sleep(15)
+            try:
+                mid = find_posted(cfg, caption, started)
+            except Exception:  # noqa: BLE001
+                mid = ""
+            if mid:
+                print("  it did: marking it published, not posting again")
+                return mid
+        raise
+
+
 def cmd_run_schedule(cfg: dict) -> None:
     if not SCHEDULE_PATH.exists():
         print("No ig_schedule.json found.")
         return
     items = json.loads(SCHEDULE_PATH.read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
-    changed = False
-    for item in items:
+
+    def save() -> None:  # after every reel, so a crash later in the loop never posts this one again
+        SCHEDULE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    failed = 0
+    for item in sorted(items, key=lambda i: i.get("publish_at", "")):
         if item.get("status") != "pending":
             continue
         due = datetime.fromisoformat(item["publish_at"]).astimezone(timezone.utc)
-        if due <= now:
-            raw_caption = item.get("caption") or (ROOT / item["caption_file"]).read_text(encoding="utf-8")
-            caption = extract_ig_caption(raw_caption)
-            print(f"Publishing due Reel: {item['slug']} (due {item['publish_at']})")
-            cmd_upload_reel(cfg, item["video_url"], caption, item.get("cover_url"), None)
-            item["status"] = "published"
-            item["published_at_utc"] = datetime.now(timezone.utc).isoformat()
-            changed = True
-            # Save status immediately after each reel so partial loop failure never double-posts.
-            SCHEDULE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            work_dir = ROOT / "work" / item["slug"]
-            if (work_dir / "brief.json").exists():
-                import subprocess
-                subprocess.run([sys.executable, str(ROOT / "tools" / "scripts" / "update_plan_status.py"), "--work-dir", str(work_dir), "--status", "🚀 Posted"], check=False)
-    if changed:
-        SCHEDULE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if due > now:
+            continue
+        raw_caption = item.get("caption") or (ROOT / item["caption_file"]).read_text(encoding="utf-8")
+        caption = extract_ig_caption(raw_caption)[:2200]
+        print(f"Publishing due Reel: {item['slug']} (due {item['publish_at']})")
+        try:
+            media_id = find_posted(cfg, caption, due - timedelta(hours=1))
+            if media_id:
+                print(f"  already on Instagram as {media_id}: marking published, not posting again")
+            else:
+                media_id = post_reel_safe(cfg, item["video_url"], caption, item.get("cover_url"))
+        except Exception as e:  # noqa: BLE001  one bad reel must not stop the others
+            msg = e.read().decode("utf-8", "replace") if isinstance(e, urllib.error.HTTPError) else str(e)
+            print(f"  FAILED: {msg}", file=sys.stderr)
+            item["tries"] = item.get("tries", 0) + 1
+            item["last_error"] = msg[:500]
+            if item["tries"] >= 3:
+                item["status"] = "error"
+            save()
+            failed += 1
+            continue
+        item["status"] = "published"
+        item["media_id"] = media_id
+        item["published_at_utc"] = datetime.now(timezone.utc).isoformat()
+        save()
+        work_dir = ROOT / "work" / item["slug"]
+        if (work_dir / "brief.json").exists():
+            import subprocess
+            subprocess.run([sys.executable, str(ROOT / "tools" / "scripts" / "update_plan_status.py"), "--work-dir", str(work_dir), "--status", "🚀 Posted"], check=False)
+        print(f"  published {media_id}")
+    if failed:
+        raise SystemExit(1)
 
 
 def main() -> int:

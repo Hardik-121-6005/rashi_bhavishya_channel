@@ -17,8 +17,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      # Check out the branch as it is NOW (not the commit the run was queued on): a run that waited in the
+      # publish-ig queue must see the "published" status the run before it saved, or it posts the reel again.
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,12 +37,18 @@ jobs:
           python3 tools/scripts/ig_tool.py run-schedule
 
       - name: Commit updated schedule status
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet config/ig_schedule.json strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md; then
             git add config/ig_schedule.json strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md
             git commit -m "chore: update ig_schedule.json and daily_plan.md status"
-            git pull --rebase origin main
-            git push
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin main && git push && exit 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            echo "::error::post status not saved; the next run checks Instagram first, so nothing is posted twice"
+            exit 1
           fi
