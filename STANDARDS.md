@@ -149,6 +149,11 @@ You write the parts in `brief.json` → `upload`. The template adds the fixed pa
 2. **Make the work folder:** `work/<publish-date>_<slug>/`, e.g. `work/2026-12-13_mesh_shani_margi/`. No idea numbers in the name.
 3. **Facts first:** run the sky scripts, check Drik Panchang, compute houses with `rashi_house.py`, pick quotes from the gochar file. Then write `fact_check.md` (copy `templates/fact_check_S.example.md`).
 4. **Brief:** copy `templates/brief_S.example.json` to `brief.json` and change every value. Use only facts from the fact check. Field rules: `strategy/05_fixed_video_style.md` §4.
+   **The post date and time are final here** (same as the other channels: fixed at the script stage). Choose them from the slot pools in
+   `tools/scripts/ig_tool.py` (`CATEGORY_SLOTS_IST`: daily 06:45, festival next day 11:00/14:30/17:15, weekly 18:45, …; never after 21:00),
+   write `brief.json → publish_at`, then run `python3 -I tools/scripts/plan_times.py`: the plan row gets that time and moves to that day.
+   The generate workflow schedules exactly `publish_at` and runs `plan_times.py` again, so `daily_plan.md` always shows the real post time.
+   (`daily_timings_plan.md` is the old timing table: no longer the source of any time.)
 5. **Build and look, before the voice:** `./make_video.sh work/<…> build`, then `lint`, then `stills`. Open every still and fix the brief until `build` and `lint` are clean and the stills look right.
 6. **The rest:** `./make_video.sh work/<…> voice`, then `render`, `thumb`, `kit`, `finish`. Or run everything with `all`.
 7. **Fix and re-run** only the step that stopped.

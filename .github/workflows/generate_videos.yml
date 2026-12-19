@@ -254,6 +254,8 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             python3 /tmp/finalize/update.py
+            # the plan shows each video's real post day + time (brief.json publish_at, fixed at the script stage)
+            python3 -I tools/scripts/plan_times.py || true
             if git diff --quiet strategy/month_01_2026-12-12_to_2027-01-14/daily_plan.md config/ig_schedule.json; then
               echo "Nothing to save."; exit 0
             fi
