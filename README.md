@@ -36,7 +36,7 @@ Nothing here reads files from the Kathagyan repo, so changes there can't break t
 ## Make a video (short version; full recipe in STANDARDS.md §8)
 
 ```bash
-cd /Volumes/ExtremeSSD/HardikChitroda/rashi_bhavishya_channel
+cd /Volumes/ExtremeSSD/HardikChitroda/social-media-manage/rashi_bhavishya_channel
 W=work/2026-12-13_mesh_shani_margi            # <publish date>_<slug>
 mkdir -p $W
 cp templates/brief_S.example.json $W/brief.json            # change every value

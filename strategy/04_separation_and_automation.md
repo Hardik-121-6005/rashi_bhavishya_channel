@@ -32,7 +32,7 @@ Older strategy docs still assume Kathagyan:
 
 ## 2. New repo layout (fork, don't share)
 
-> **Step done 2026-12-11:** the channel folder exists: `/Volumes/ExtremeSSD/HardikChitroda/rashi_bhavishya_channel` (this folder). It has the docs, sky/canvas/voice/kit tools, the renderer, music, voice, brand, style and the golden sample, and it was tested from there. The layout below is the **target** for the automation phases. Today's layout is in `../README.md`.
+> **Step done 2026-12-11:** the channel folder exists: `/Volumes/ExtremeSSD/HardikChitroda/social-media-manage/rashi_bhavishya_channel` (this folder). It has the docs, sky/canvas/voice/kit tools, the renderer, music, voice, brand, style and the golden sample, and it was tested from there. The layout below is the **target** for the automation phases. Today's layout is in `../README.md`.
 
 Copy what this channel needs into its own private repo (for example `Hardik-24-6005/rashi-engine`). Kathagyan keeps its own copy. Shared files have already caused risk: the CanvasTour edits for this channel touched Kathagyan's renderer.
 
