@@ -158,7 +158,7 @@ You write the parts in `brief.json` → `upload`. The template adds the fixed pa
 5. **Build and look, before the voice:** `./make_video.sh work/<…> build`, then `lint`, then `stills`. Open every still and fix the brief until `build` and `lint` are clean and the stills look right.
 6. **The rest:** `./make_video.sh work/<…> voice`, then `render`, `thumb`, `kit`, `finish`. Or run everything with `all`.
 7. **Fix and re-run** only the step that stopped.
-8. **Hand over for approval:** `videos/<date>_<slug>/` (`video.mp4`, `thumbnail.jpg`, `content.txt`). A person approves before anything is published. After approval: `./make_video.sh work/<…> clean`.
+8. **Hand over:** `videos/<date>_<slug>/` (`video.mp4`, `thumbnail.jpg`, `content.txt`). No person approves before publishing (owner, 2026-12-19): the automatic checks are the gate and the video is scheduled at its `publish_at`. Only a video the owner asks to check waits for the owner. Then: `./make_video.sh work/<…> clean`.
 
 ## 9. Machine rules
 

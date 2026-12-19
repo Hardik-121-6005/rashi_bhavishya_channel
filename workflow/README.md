@@ -45,3 +45,9 @@ Every reply while making a video follows [RESPONSE_FORMAT.md](RESPONSE_FORMAT.md
 2. Do S1 and S2 per video in the chat; push the briefs (up to 5 per run are generated in parallel).
 3. Report the automatic stages from the run: `▶ <slug> · S3–S6 auto · ⏳ run <id>`, then `✅ S6 Schedule done · <slug> · IG <date time>`.
 4. A `STOP:` you cannot fix in S2: `⛔ Stuck · <slug> · S<n> › <step> · <the STOP reason> · Need: <what>`.
+
+## Owner approval: none before publishing (owner, 2026-12-19)
+
+The generate run's checks are the gate: a video that passes is scheduled at its `publish_at` and posted by the
+publish run. Only a video the owner asks to check waits: set its date + time in `plan/daily_plan.md` from research
+(`plan_times.py` / its brief's `publish_at`) and hold it until the owner says go. STANDARDS.md §8.8 says the same.

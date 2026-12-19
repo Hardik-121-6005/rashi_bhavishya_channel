@@ -9,7 +9,7 @@ Today the standard lives in Claude's judgment. Claude writes the script, checks 
 1. **Facts are data, never AI text.** Dates come from the ephemeris plus a verified festival file. Houses come from `rashi_house`. Results come from `gochar_results.json`. The AI receives a *fact pack* and may only use what is in it.
 2. **Most videos need no AI writing at all.** The daily dial and the per-rashi series (about 70% of the volume) are filled from templates and phrase banks.
 3. **Gates refuse bad output.** Every script, render and upload kit passes automatic checks. If a check fails, the item stops. This works whichever AI wrote the draft.
-4. **A human approves before publishing**, at least for the first month. Astrology claims at 5 a day is too risky to run unseen.
+4. **No human approval before publishing** (owner, 2026-12-19; the first plan had one for the first month). The automatic gates above decide; a video the owner asks to check waits for the owner.
 
 ## 1. Audit of the one existing video (2027-06-03_vrishabh_sadesati)
 

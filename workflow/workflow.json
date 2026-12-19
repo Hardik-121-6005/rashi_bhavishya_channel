@@ -244,5 +244,6 @@
    "to": "S1",
    "label": "Insights → next month's plan"
   }
- ]
+ ],
+ "approval": "none before publishing: the automatic checks are the gate; only a video the owner asks to check waits (STANDARDS §8.8)"
 }
