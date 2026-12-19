@@ -11,4 +11,4 @@
 | 1e | **Check** | [qc_topic.md](qc_topic.md) | |
 
 ## End of stage
-`✅ S1 Topic done · <IDs> · <formats>. Continue with S2 Script?`
+`✅ S1 Topic done · <IDs> · <formats> → S2 Script` (no wait)

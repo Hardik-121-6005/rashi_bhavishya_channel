@@ -18,16 +18,18 @@ The owner reads progress in several tools; every tool answers in exactly these b
 A failed check adds one line: `  ↺ 2e QC 2/3 · hook takes 3 s, rewriting line 1`
 Optional sub-stages (like 2n new style) appear only when they run: `✅ 2b style: no fit (art form) · ⏳ 2n new style · ◻ 2d write`
 
-## 2 · Stage end (then wait)
+## 2 · Stage end (then go straight on)
 ```
-✅ S2 Script done · Idea_007 · 22 Dec 13:00 · v4. Continue with S3 Voice?
+✅ S2 Script done · Idea_007 · 22 Dec 13:00 · v4 → S3 Voice
 ```
-Only for a video the owner asked to check (approval is never a default step), the stage end adds what to check and where:
+Do not ask "continue?" and do not wait: when a stage's checks pass, start the next stage at once and run the video
+through S1 → S6 in one go (owner, 2026-12-19). Stop only for ⛔ stuck (§3), or for a video the owner asked to check
+(approval is never a default step): that stage end adds what to check and where, then waits for the owner's yes:
 ```
 ✋ Approve: audio 1:12 · videos/<Series>/Idea_007/audio_short/voiceover.mp3
 ```
 
-## 3 · Stuck (stop at that sub-stage)
+## 3 · Stuck (the only other stop: at that sub-stage)
 ```
 ⛔ Stuck · Idea_007 · S4 Video › 4c stills · the Riverfront painting reads as a flat slide · Need: a living layer (owner OK for a new asset)
 ```
