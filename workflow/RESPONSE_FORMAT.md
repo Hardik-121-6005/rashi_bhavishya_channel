@@ -21,7 +21,7 @@ A failed check adds one line: `  ↺ 2e QC 2/3 · hook takes 3 s, rewriting line
 ```
 ✅ S2 Script done · Idea_007 · 22 Dec 13:00 · v4. Continue with S3 Voice?
 ```
-An owner gate (S1 pick, S3 audio, any ✋ in STAGE.md) adds what to check and where:
+Only for a video the owner asked to check (approval is never a default step), the stage end adds what to check and where:
 ```
 ✋ Approve: audio 1:12 · videos/<Series>/Idea_007/audio_short/voiceover.mp3
 ```
@@ -49,6 +49,6 @@ Plan ✅ · Creator Studio in sync ✅ · Next: <next ID or "Next up is empty">
 ## 5 · Several videos (batch, or "status?")
 ```
 Idea_007 · S6 ✅ · 22 Dec 13:00
-Idea_008 · S3 ✋ audio waiting
+Idea_008 · S3 ✋ waiting (owner asked to hear it)
 Idea_009 · S2 ⛔ no 2nd source for the 1930 number
 ```
