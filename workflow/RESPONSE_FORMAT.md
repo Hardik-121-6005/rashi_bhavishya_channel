@@ -17,6 +17,8 @@ The owner reads progress in several tools; every tool answers in exactly these b
 ```
 A failed check adds one line: `  ↺ 2e QC 2/3 · hook takes 3 s, rewriting line 1`
 Optional sub-stages (like 2n new style) appear only when they run: `✅ 2b style: no fit (art form) · ⏳ 2n new style · ◻ 2d write`
+A redo of a made video (workflow/REDO.md) names its path: `▶ Idea_046 · Redo A · S3 Voice` (A = words + voice,
+B = full redo); it ends with `✅ Redo A · Idea_046 · S6 replaced · 30 Dec 17:00`.
 
 ## 2 · Stage end (then go straight on)
 ```
