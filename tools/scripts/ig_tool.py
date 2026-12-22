@@ -225,7 +225,31 @@ def find_posted(cfg: dict, caption: str, since: datetime) -> str:
     return ""
 
 
-def post_reel_safe(cfg: dict, video_url: str, caption: str, cover_url: str | None) -> str:
+def ig_location(item: dict) -> str:
+    """Location tag for a Reel (owner, 2026-12-22): the queue item's "location_id", else "ig_location_id" in
+    config/channel.json (the ID of a Facebook Page with location data, e.g. India). Empty = no location."""
+    if item.get("location_id"):
+        return str(item["location_id"])
+    try:
+        return str(json.loads((ROOT / "config" / "channel.json").read_text(encoding="utf-8")).get("ig_location_id") or "")
+    except (OSError, ValueError):
+        return ""
+
+
+def create_container(path: str, payload: dict) -> str:
+    """POST the Reel container. A rejected location never stops a post: it is retried without the location."""
+    try:
+        return api_post(path, payload)["id"]
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        if "location_id" not in payload or "location" not in body.lower():
+            raise RuntimeError(body) from None
+        print(f"  WARNING location {payload['location_id']} rejected, posting without it: {body[:200]}", file=sys.stderr)
+        return api_post(path, {k: v for k, v in payload.items() if k != "location_id"})["id"]
+
+
+def post_reel_safe(cfg: dict, video_url: str, caption: str, cover_url: str | None,
+                   location_id: str = "") -> str:
     """Post one Reel now and return its media id. Waits up to 10 min for processing; if media_publish errors or
     times out, looks on the account before failing (Instagram sometimes publishes and still returns an error)."""
     import time
@@ -234,7 +258,9 @@ def post_reel_safe(cfg: dict, video_url: str, caption: str, cover_url: str | Non
     payload = {"media_type": "REELS", "video_url": video_url, "caption": caption, "share_to_feed": "true", "access_token": token}
     if cover_url:
         payload["cover_url"] = cover_url
-    cid = api_post(f"{ig_id}/media", payload)["id"]
+    if location_id:
+        payload["location_id"] = location_id
+    cid = create_container(f"{ig_id}/media", payload)
     print(f"  container {cid}")
     for _ in range(60):
         code = api_get(cid, {"fields": "status_code", "access_token": token}).get("status_code")
@@ -286,7 +312,7 @@ def cmd_run_schedule(cfg: dict) -> None:
             if media_id:
                 print(f"  already on Instagram as {media_id}: marking published, not posting again")
             else:
-                media_id = post_reel_safe(cfg, item["video_url"], caption, item.get("cover_url"))
+                media_id = post_reel_safe(cfg, item["video_url"], caption, item.get("cover_url"), ig_location(item))
         except Exception as e:  # noqa: BLE001  one bad reel must not stop the others
             msg = e.read().decode("utf-8", "replace") if isinstance(e, urllib.error.HTTPError) else str(e)
             print(f"  FAILED: {msg}", file=sys.stderr)
