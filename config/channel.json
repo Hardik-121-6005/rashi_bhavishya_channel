@@ -13,5 +13,7 @@
  "ai_line_instagram": "(आवाज़ और चित्र AI की मदद से बनाए गए हैं)",
  "share_line": "जिसे ये जानना चाहिए, उसे ये वीडियो ज़रूर भेजिए 🙏",
  "kundli_line": "जन्म-कुंडली देखकर ही पक्का कहा जा सकता है।",
- "daily_minimum": 5
+ "daily_minimum": 5,
+ "ig_location_id": "",
+ "ig_location_note": "India (owner, 2026-12-22): every Reel posted by ig_tool.py run-schedule gets this location; set the Facebook place Page ID of \"India\" here"
 }
