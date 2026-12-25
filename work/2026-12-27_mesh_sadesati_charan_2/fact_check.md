@@ -1,0 +1,40 @@
+# 2026-12-27_mesh_sadesati_charan_2 · मेष राशि: साढ़ेसाती चरण 2 · fact check
+
+Checked: 2026-12-25. Publish: 2026-12-27 16:45 IST. Format: S (शनि, मीन → मेष 3 जून 2027).
+
+Verse numbers checked against `strategy/gochar_results_BS104_PD26.md` and `VERSE_HOUSE` in `tools/scripts/yantra_template.py`: शनि H1 → BS 104.39, PD 26.22.
+
+## Dates (two sources each)
+
+| # | Claim | Swiss Ephemeris (Lahiri, IST) | Drik Panchang (New Delhi) | Status |
+|---|---|---|---|---|
+| 1 | अभी शनि मीन राशि में हैं | `rashi_saturn_ingress.py`: `2025-03-29 21:44 शनि → मीन`, next change `2027-06-03 05:28` | Drik 2027 Shani Gochar (https://www.drikpanchang.com/planet/transit/shani-transit-date-time.html?year=2027): next ingress Mesha Jun 3, 2027 | ✔ |
+| 2 | 3 जून 2027 सुबह शनि मीन → मेष | `2027-06-03 05:28 शनि → मेष` | Drik 2027 Shani Gochar: `June 3, 2027, Thursday at 06:23 AM` | ✔ |
+| 3 | 20 अक्टूबर 2027 सुबह शनि वक्री → मीन | `2027-10-20 07:12 शनि → मीन` | Drik 2027 Shani Gochar: `October 20, 2027, Wednesday at 06:05 AM↺` | ✔ |
+| 4 | 23 फ़रवरी 2028 शाम/रात शनि फिर मेष में | `2028-02-23 19:24 शनि → मेष` | Drik 2028 Shani Gochar (https://www.drikpanchang.com/planet/transit/shani-transit-date-time.html?year=2028): `February 23, 2028, Wednesday at 08:00 PM` | ✔ |
+| 5 | Dial coins (all planets) | `sky.json` from `rashi_sky.py` at `2026-12-27 06:00` | drawing only | ✔ |
+
+## Houses (only from `tools/scripts/rashi_house.py`)
+
+| # | Claim | Check |
+|---|---|---|
+| 6 | मीन = बारहवाँ घर from मेष | `rashi_house.py मीन` → मेष: 12 ✔ |
+| 7 | मेष = पहला घर from मेष (`also_houses: [1]`) | `rashi_house.py मेष` → मेष: 1 ✔ |
+
+## Classical results (only from `strategy/gochar_results_BS104_PD26.md`)
+
+| # | Line (screen + voice + FAQ) | Source (verbatim) | Status |
+|---|---|---|---|
+| 8 | बृहत्संहिता 104.39: पहले शनि में स्वजनों से दूरी और सावधानी | BS 104.39 (Saturn H1): "poison and … fire, will quit his kinsmen" | ✔ care wording only, no fear/harm words |
+| 9 | फलदीपिका 26.22: पहले शनि में सेहत और दिनचर्या पर विशेष ध्यान | PD 26.22 (Saturn H1): "the native will suffer from disease" | ✔ care wording only, no illness/death prediction; PD 26.33 never used |
+
+## Tradition and care advice
+
+| # | Line | Status |
+|---|---|---|
+| 10 | मान्यता है कि चंद्र राशि के ऊपर शनि का होना साढ़ेसाती का दूसरा चरण है | ✔ said as "मान्यता है कि" / "परंपरा में" |
+| 11 | मान्यता है कि शनिवार को हनुमान चालीसा का पाठ मन को बल देता है | ✔ said as "मान्यता है कि" |
+| 12 | नियमित नींद, खानपान और शांत संवाद की सलाह | ✔ practical advice, no promise |
+| 13 | Standard line: जन्म-कुंडली देखकर ही पक्का कहा जा सकता है | channel rule | ✔ |
+
+No danger/death/illness prediction, no retrograde-specific result, no promise.
