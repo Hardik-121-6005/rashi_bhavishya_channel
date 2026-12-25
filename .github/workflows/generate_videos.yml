@@ -40,7 +40,7 @@ jobs:
           import json, os
           from pathlib import Path
 
-          MAX_BATCH = 5
+          MAX_BATCH = 15
           manual = "${{ github.event.inputs.work_dir }}".strip()
           if manual:
               batch = [x.strip() for x in manual.split(",") if x.strip()][:MAX_BATCH]
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 15
       matrix:
         work_dir: ${{ fromJson(needs.plan.outputs.work_dirs) }}
     env:
@@ -270,7 +270,7 @@ jobs:
           done
           echo "Could not save the schedule after 6 attempts."; exit 1
 
-      # Only 5 videos are made per run. If more briefs are waiting, start the next run.
+      # Up to 15 videos are made per run. If more briefs are waiting, start the next run.
       - name: Start the next batch if briefs are still waiting
         if: success()
         env:

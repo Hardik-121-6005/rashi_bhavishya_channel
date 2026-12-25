@@ -10,6 +10,9 @@ If this file and another doc disagree, this file wins. If you need to break a ru
 - **A final video folder = 3 files.** `videos/<date>_<slug>/` holds exactly `video.mp4`, `thumbnail.jpg`, `content.txt` (title, description, hashtags, keywords, Instagram caption). Nothing else.
 - **Folder map and setup:** `README.md`.
 - **Order of work (stages S0–S7):** `workflow/README.md`: S1–S2 in the AI chat, S3–S7 automatic (GitHub). It adds stages and checks around this rulebook and changes no rule. **Replies while making a video:** `workflow/RESPONSE_FORMAT.md`.
+- **Short mobile commands (always follow `workflow/MOBILE_COMMANDS.md`):**
+  - **`continue generation`** → sync `main`, **first** check/start GitHub Actions for any already-pending future briefs (never run voice/render in Antigravity), **then** prepare the next 3 days of unmade topics/facts/scripts/`publish_at`, validate (`plan_times.py`, `build`, `lint`), push to `main`, and start workflow if scope exists.
+  - **`only finish workflow`** → do **not** create new topics/scripts; only audit pending briefs (ready / expired / failed) and trigger GitHub Actions up to max safe parallelism.
 
 ---
 
