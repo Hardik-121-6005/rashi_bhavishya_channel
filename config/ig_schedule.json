@@ -815,7 +815,9 @@
     "publish_at": "2026-12-26T16:45:00+05:30",
     "status": "pending",
     "location_id": "109524955741121",
-    "location": "India"
+    "location": "India",
+    "tries": 1,
+    "last_error": "IG media container 17991385598935833 failed: ERROR"
   },
   {
     "slug": "2026-12-27_daily_chandra_kark",
