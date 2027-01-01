@@ -1,0 +1,12 @@
+# Fact Check: 2027-01-05_tula_mangal_vakri (`S6-07`)
+
+| # | Claim | Source 1 | Source 2 | Status |
+|---|---|---|---|---|
+| 1 | मंगल सिंह में वक्री: 10 Jan 2027 शाम | Swiss Ephemeris: 2027-01-10 18:24 IST | Drik Panchang New Delhi: 2027-01-10 18:28 IST | VERIFIED |
+| 2 | मंगल सिंह → कर्क (वक्री): 9 Mar रात / 10 Mar भोर | Drik Panchang New Delhi: 2027-03-09 23:53 IST | Swiss Ephemeris: 2027-03-10 00:13 IST | VERIFIED |
+| 3 | मंगल मार्गी 1 Apr 2027; सिंह पुनः 26 Apr 2027 | Swiss: 1 Apr 19:41 / 26 Apr 11:47 IST | Drik: 1 Apr 19:36 / 26 Apr 12:08 PM IST | VERIFIED |
+| 4 | तुला से सिंह = 11वाँ घर (शुभ); कर्क = 10वाँ घर (मतभेद) | `tools/scripts/rashi_house.py सिंह` (तुला: 11) | `tools/scripts/rashi_house.py कर्क` (तुला: 10) | VERIFIED |
+| 5 | कोई वक्री-विशेष फल नहीं | `strategy/gochar_results_BS104_PD26.md` | Spoken explicitly in script | VERIFIED |
+| 6 | BS 104.17 (H11: success & renown; H10: much wealth) | Wisdomlib BS 104.17 verbatim | `strategy/gochar_results_BS104_PD26.md` | VERIFIED |
+| 7 | PD 26.16 (H11: gain, land; H10: fail in attempts, exhaustion) | Wisdomlib PD 26.16 verbatim | `strategy/gochar_results_BS104_PD26.md` | VERIFIED |
+| 8 | "जन्म-कुंडली देखकर ही पक्का कहा जा सकता है" | Channel mandatory rule (`AGENTS.md` §2.5) | Template auto-appended | VERIFIED |
